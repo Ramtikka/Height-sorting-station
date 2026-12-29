@@ -1,0 +1,36 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4024.16">
+  <POU Name="FB_DeliveryLog_Test" Id="{39fb585d-2d2d-5bc6-9283-ff58d6f7310b}" SpecialFunc="None">
+    <Declaration><![CDATA[FUNCTION_BLOCK FB_DeliveryLog_Test EXTENDS TcUnit.FB_TestSuite
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[Log_keeps_the_newest_lines();]]></ST>
+    </Implementation>
+    <Method Name="Log_keeps_the_newest_lines" Id="{4c3859d5-5efa-546c-ba07-f7bda2d53f4d}">
+      <Declaration><![CDATA[METHOD PRIVATE Log_keeps_the_newest_lines
+VAR
+    fbLog     : FB_DeliveryLog;
+    stPackage : ST_Package;
+    n         : UDINT;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[TEST('Log_keeps_the_newest_lines');
+
+FOR n := 1 TO GVL_Param.cDeliveryLogSize + 1 DO
+    stPackage.nId := 100 + n;
+    fbLog.Append(stPackage := stPackage, nCycleMs := n * 1000);
+END_FOR
+
+AssertEquals_UDINT(Expected := GVL_Param.cDeliveryLogSize + 1, Actual := fbLog.nTotal, Message := 'Total');
+AssertEquals_UDINT(Expected := GVL_Param.cDeliveryLogSize + 1, Actual := fbLog.aEntries[0].nSequence,
+                   Message := 'The newest line must replace the oldest');
+AssertEquals_UDINT(Expected := 2, Actual := fbLog.aEntries[1].nSequence, Message := 'Line 2 must remain');
+AssertEquals_UDINT(Expected := 102, Actual := fbLog.aEntries[1].nPackageId, Message := 'Package number');
+AssertEquals_UDINT(Expected := 2000, Actual := fbLog.aEntries[1].nCycleMs, Message := 'Cycle time');
+
+TEST_FINISHED();]]></ST>
+      </Implementation>
+    </Method>
+  </POU>
+</TcPlcObject>

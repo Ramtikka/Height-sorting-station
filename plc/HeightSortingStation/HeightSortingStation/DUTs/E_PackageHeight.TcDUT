@@ -1,0 +1,16 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4024.16">
+  <DUT Name="E_PackageHeight" Id="{001a0760-f190-5b92-b959-31a837e7efe3}">
+    <Declaration><![CDATA[{attribute 'qualified_only'}
+{attribute 'strict'}
+// Height class of a package. High boxes leave to the right, low boxes to the left.
+TYPE E_PackageHeight :
+(
+    None := 0,
+    Low  := 1,
+    High := 2
+) UINT;
+END_TYPE
+]]></Declaration>
+  </DUT>
+</TcPlcObject>

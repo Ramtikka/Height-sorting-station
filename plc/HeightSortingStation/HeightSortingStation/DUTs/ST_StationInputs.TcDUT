@@ -1,0 +1,28 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4024.16">
+  <DUT Name="ST_StationInputs" Id="{4063dcab-4f6b-56e0-b4c8-a219022e2cb1}">
+    <Declaration><![CDATA[// All signals from the Factory I/O scene, named after the scene's tags.
+TYPE ST_StationInputs :
+STRUCT
+    bAtEntry          : BOOL;
+    bLowBox           : BOOL;   // Lower beam of the light curtain
+    bHighBox          : BOOL;   // Upper beam of the light curtain
+    bAtTurntableEntry : BOOL;
+    bAtLoadPosition   : BOOL;
+    bAtUnloadPosition : BOOL;
+    bAtFront          : BOOL;
+    bAtRightEntry     : BOOL;
+    bAtLeftEntry      : BOOL;
+    bAtRightExit      : BOOL;
+    bAtLeftExit       : BOOL;
+    bStartPB          : BOOL;
+    bResetPB          : BOOL;
+    bStopOk           : BOOL;   // Normally closed: FALSE = stop button pressed
+    bEStopOk          : BOOL;   // Normally closed: FALSE = emergency stop pressed
+    bAuto             : BOOL;
+    bSceneRunning     : BOOL;   // "FACTORY I/O (Running)"
+END_STRUCT
+END_TYPE
+]]></Declaration>
+  </DUT>
+</TcPlcObject>

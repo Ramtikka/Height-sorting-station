@@ -1,0 +1,15 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4024.16">
+  <DUT Name="ST_ScadaCommands" Id="{56f07a98-bf96-5f90-9e28-8fbef50489ea}">
+    <Declaration><![CDATA[// Operator commands from the SCADA. Each one is TRUE for a single PLC cycle.
+TYPE ST_ScadaCommands :
+STRUCT
+    bStart         : BOOL;
+    bStop          : BOOL;
+    bReset         : BOOL;
+    bClearTracking : BOOL;   // Empties all buffers. Only accepted while stopped.
+END_STRUCT
+END_TYPE
+]]></Declaration>
+  </DUT>
+</TcPlcObject>

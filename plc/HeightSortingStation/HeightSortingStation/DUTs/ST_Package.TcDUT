@@ -1,0 +1,14 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4024.16">
+  <DUT Name="ST_Package" Id="{5278e8d8-2ed6-5672-8b66-bfdf54df00e7}">
+    <Declaration><![CDATA[// The record that follows one package from the light curtain to its exit.
+TYPE ST_Package :
+STRUCT
+    nId       : UDINT;            // Running number, 1 = first package since start-up
+    eHeight   : E_PackageHeight;
+    tMeasured : TIME;             // PLC time when the package left the light curtain
+END_STRUCT
+END_TYPE
+]]></Declaration>
+  </DUT>
+</TcPlcObject>

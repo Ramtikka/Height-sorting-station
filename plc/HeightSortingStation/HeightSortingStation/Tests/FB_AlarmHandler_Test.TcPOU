@@ -1,0 +1,70 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4024.16">
+  <POU Name="FB_AlarmHandler_Test" Id="{76b4e34f-c392-5956-a0e5-e8a669034378}" SpecialFunc="None">
+    <Declaration><![CDATA[FUNCTION_BLOCK FB_AlarmHandler_Test EXTENDS TcUnit.FB_TestSuite
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[Alarm_stays_until_reset();
+Active_cause_cannot_be_reset();
+First_alarm_is_remembered();]]></ST>
+    </Implementation>
+    <Method Name="Alarm_stays_until_reset" Id="{de18c4b1-a848-5b64-8116-8c4b27ac7f3f}">
+      <Declaration><![CDATA[METHOD PRIVATE Alarm_stays_until_reset
+VAR
+    fbAlarms : FB_AlarmHandler;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[TEST('Alarm_stays_until_reset');
+
+fbAlarms.aCondition[E_Alarm.LoadTimeout] := TRUE;
+fbAlarms(bReset := FALSE);
+fbAlarms.aCondition[E_Alarm.LoadTimeout] := FALSE;
+fbAlarms(bReset := FALSE);
+AssertTrue(Condition := fbAlarms.bActive, Message := 'Must stay latched');
+AssertTrue(Condition := fbAlarms.nAlarmWord = 2, Message := 'Alarm 2 is bit 1');
+
+fbAlarms(bReset := TRUE);
+AssertFalse(Condition := fbAlarms.bActive, Message := 'Must be reset');
+AssertEquals_UINT(Expected := 0, Actual := fbAlarms.nFirstOut, Message := 'First alarm must be reset');
+
+TEST_FINISHED();]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="Active_cause_cannot_be_reset" Id="{3d0d4b09-458c-5c40-ba20-709632eeca3b}">
+      <Declaration><![CDATA[METHOD PRIVATE Active_cause_cannot_be_reset
+VAR
+    fbAlarms : FB_AlarmHandler;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[TEST('Active_cause_cannot_be_reset');
+
+fbAlarms.aCondition[E_Alarm.EmergencyStop] := TRUE;
+fbAlarms(bReset := FALSE);
+fbAlarms(bReset := TRUE);
+AssertTrue(Condition := fbAlarms.bActive, Message := 'Emergency stop is still pressed');
+
+TEST_FINISHED();]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="First_alarm_is_remembered" Id="{1bd125e1-90dc-5cb2-912a-d10cdef6a237}">
+      <Declaration><![CDATA[METHOD PRIVATE First_alarm_is_remembered
+VAR
+    fbAlarms : FB_AlarmHandler;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[TEST('First_alarm_is_remembered');
+
+fbAlarms.aCondition[E_Alarm.LeftLaneJam] := TRUE;
+fbAlarms(bReset := FALSE);
+fbAlarms.aCondition[E_Alarm.EmergencyStop] := TRUE;
+fbAlarms(bReset := FALSE);
+AssertEquals_UINT(Expected := 10, Actual := fbAlarms.nFirstOut, Message := 'The jam came first');
+
+TEST_FINISHED();]]></ST>
+      </Implementation>
+    </Method>
+  </POU>
+</TcPlcObject>

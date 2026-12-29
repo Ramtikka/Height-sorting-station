@@ -1,0 +1,194 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4024.16">
+  <POU Name="FB_PackageRingBuffer_Test" Id="{7e319ab6-aa06-5cf7-a6da-bac6eaad6093}" SpecialFunc="None">
+    <Declaration><![CDATA[FUNCTION_BLOCK FB_PackageRingBuffer_Test EXTENDS TcUnit.FB_TestSuite
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[Empty_buffer_returns_nothing();
+Packages_leave_in_the_order_they_came();
+Peek_does_not_remove();
+Full_buffer_rejects_and_keeps_all_records();
+Order_is_kept_after_wrap_around();
+Clear_empties_the_buffer();
+High_water_mark_remembers_the_peak();]]></ST>
+    </Implementation>
+    <Method Name="MakePackage" Id="{133972f5-78f9-55e0-8af4-e36a930c5458}">
+      <Declaration><![CDATA[METHOD PRIVATE MakePackage : ST_Package
+VAR_INPUT
+    nId : UDINT;
+END_VAR
+VAR
+    stResult : ST_Package;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[stResult.nId := nId;
+IF nId MOD 2 = 0 THEN
+    stResult.eHeight := E_PackageHeight.High;
+ELSE
+    stResult.eHeight := E_PackageHeight.Low;
+END_IF
+MakePackage := stResult;]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="Empty_buffer_returns_nothing" Id="{e9831fba-81a7-570c-ab4e-211084016a6b}">
+      <Declaration><![CDATA[METHOD PRIVATE Empty_buffer_returns_nothing
+VAR
+    fbBuffer  : FB_PackageRingBuffer;
+    stPackage : ST_Package;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[TEST('Empty_buffer_returns_nothing');
+
+AssertTrue(Condition := fbBuffer.bEmpty, Message := 'A new buffer must be empty');
+AssertFalse(Condition := fbBuffer.Peek(stPackage => stPackage), Message := 'Peek must fail');
+AssertFalse(Condition := fbBuffer.Dequeue(stPackage => stPackage), Message := 'Dequeue must fail');
+AssertEquals_UINT(Expected := 0, Actual := fbBuffer.nCount, Message := 'Count must stay 0');
+
+TEST_FINISHED();]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="Packages_leave_in_the_order_they_came" Id="{e97b5fb5-cc98-5634-8ea5-b02c1f773feb}">
+      <Declaration><![CDATA[METHOD PRIVATE Packages_leave_in_the_order_they_came
+VAR
+    fbBuffer  : FB_PackageRingBuffer;
+    stPackage : ST_Package;
+    n         : UDINT;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[TEST('Packages_leave_in_the_order_they_came');
+
+FOR n := 1 TO 5 DO
+    AssertTrue(Condition := fbBuffer.Enqueue(stPackage := MakePackage(nId := n)), Message := 'Enqueue');
+END_FOR
+
+FOR n := 1 TO 5 DO
+    AssertTrue(Condition := fbBuffer.Dequeue(stPackage => stPackage), Message := 'Dequeue');
+    AssertEquals_UDINT(Expected := n, Actual := stPackage.nId, Message := 'Wrong order');
+    AssertTrue(Condition := (stPackage.eHeight = E_PackageHeight.High) = (n MOD 2 = 0),
+               Message := 'Height does not belong to this package');
+END_FOR
+
+AssertTrue(Condition := fbBuffer.bEmpty, Message := 'Buffer must be empty at the end');
+
+TEST_FINISHED();]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="Peek_does_not_remove" Id="{3295dea0-12c1-5bbc-a7da-0f67af48d1ee}">
+      <Declaration><![CDATA[METHOD PRIVATE Peek_does_not_remove
+VAR
+    fbBuffer  : FB_PackageRingBuffer;
+    stPackage : ST_Package;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[TEST('Peek_does_not_remove');
+
+fbBuffer.Enqueue(stPackage := MakePackage(nId := 7));
+fbBuffer.Peek(stPackage => stPackage);
+fbBuffer.Peek(stPackage => stPackage);
+
+AssertEquals_UDINT(Expected := 7, Actual := stPackage.nId, Message := 'Peek must return the oldest record');
+AssertEquals_UINT(Expected := 1, Actual := fbBuffer.nCount, Message := 'Peek must not remove it');
+
+TEST_FINISHED();]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="Full_buffer_rejects_and_keeps_all_records" Id="{52c5bed9-23e8-5f50-80d3-0d8e4f8fae10}">
+      <Declaration><![CDATA[METHOD PRIVATE Full_buffer_rejects_and_keeps_all_records
+VAR
+    fbBuffer  : FB_PackageRingBuffer;
+    stPackage : ST_Package;
+    n         : UDINT;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[TEST('Full_buffer_rejects_and_keeps_all_records');
+
+FOR n := 1 TO GVL_Param.cBufferSize DO
+    AssertTrue(Condition := fbBuffer.Enqueue(stPackage := MakePackage(nId := n)), Message := 'Must fit');
+END_FOR
+
+AssertTrue(Condition := fbBuffer.bFull, Message := 'Buffer must report full');
+AssertFalse(Condition := fbBuffer.Enqueue(stPackage := MakePackage(nId := 999)),
+            Message := 'One more record must be rejected');
+
+FOR n := 1 TO GVL_Param.cBufferSize DO
+    fbBuffer.Dequeue(stPackage => stPackage);
+    AssertEquals_UDINT(Expected := n, Actual := stPackage.nId, Message := 'A record was lost or overwritten');
+END_FOR
+
+TEST_FINISHED();]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="Order_is_kept_after_wrap_around" Id="{2a7b991d-af8c-5a7c-b1f4-cc4c3f6581da}">
+      <Declaration><![CDATA[METHOD PRIVATE Order_is_kept_after_wrap_around
+VAR
+    fbBuffer  : FB_PackageRingBuffer;
+    stPackage : ST_Package;
+    n         : UDINT;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[TEST('Order_is_kept_after_wrap_around');
+
+// Keep three records in the buffer while 50 packages pass, which is about three turns
+FOR n := 1 TO 3 DO
+    fbBuffer.Enqueue(stPackage := MakePackage(nId := n));
+END_FOR
+
+FOR n := 1 TO 50 DO
+    fbBuffer.Dequeue(stPackage => stPackage);
+    AssertEquals_UDINT(Expected := n, Actual := stPackage.nId, Message := 'Wrong order after wrap-around');
+    fbBuffer.Enqueue(stPackage := MakePackage(nId := n + 3));
+END_FOR
+
+AssertEquals_UINT(Expected := 3, Actual := fbBuffer.nCount, Message := 'Count must stay 3');
+
+TEST_FINISHED();]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="Clear_empties_the_buffer" Id="{b257fc4d-1b38-5457-948f-62b2f86eaa7b}">
+      <Declaration><![CDATA[METHOD PRIVATE Clear_empties_the_buffer
+VAR
+    fbBuffer : FB_PackageRingBuffer;
+    nRemoved : UINT;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[TEST('Clear_empties_the_buffer');
+
+fbBuffer.Enqueue(stPackage := MakePackage(nId := 1));
+fbBuffer.Enqueue(stPackage := MakePackage(nId := 2));
+nRemoved := fbBuffer.Clear();
+
+AssertEquals_UINT(Expected := 2, Actual := nRemoved, Message := 'Clear must report the removed records');
+AssertTrue(Condition := fbBuffer.bEmpty, Message := 'Buffer must be empty');
+
+TEST_FINISHED();]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="High_water_mark_remembers_the_peak" Id="{b650af42-59a1-56db-ab0a-f918e9729dc7}">
+      <Declaration><![CDATA[METHOD PRIVATE High_water_mark_remembers_the_peak
+VAR
+    fbBuffer  : FB_PackageRingBuffer;
+    stPackage : ST_Package;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[TEST('High_water_mark_remembers_the_peak');
+
+fbBuffer.Enqueue(stPackage := MakePackage(nId := 1));
+fbBuffer.Enqueue(stPackage := MakePackage(nId := 2));
+fbBuffer.Dequeue(stPackage => stPackage);
+fbBuffer.Dequeue(stPackage => stPackage);
+
+AssertEquals_UINT(Expected := 2, Actual := fbBuffer.nHighWater, Message := 'Peak was 2');
+
+TEST_FINISHED();]]></ST>
+      </Implementation>
+    </Method>
+  </POU>
+</TcPlcObject>

@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Height sorting station</title>
+<style>
+/* Calm grey screen: strong colour is reserved for alarms (high-performance HMI style). */
+:root {
+  color-scheme: light;
+  --page: #e4e6e8; --panel: #ffffff; --line: #d3d6d9; --machine: #c3c8cc; --machine-on: #66727c;
+  --text: #191919; --text-2: #5c6166;
+  --high: #257de0; --low: #f47230;
+  --alarm: #dc3c3d; --good: #0aac23;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--page); color: var(--text); font: 14px/1.4 "Segoe UI", system-ui, sans-serif; }
+header { display: flex; align-items: center; gap: 16px; padding: 10px 20px; background: var(--panel); border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+h1 { font-size: 17px; margin: 0; font-weight: 600; }
+h2 { font-size: 13px; margin: 0 0 10px; font-weight: 600; color: var(--text-2); }
+#state { font-weight: 600; padding: 4px 12px; border-radius: 4px; border: 1px solid var(--line); }
+#state.running { background: #e5f5e8; border-color: var(--good); }
+#state.alarm { background: var(--alarm); border-color: var(--alarm); color: #fff; }
+#connection { color: var(--text-2); }
+#connection.lost { color: #fff; background: var(--alarm); padding: 4px 10px; border-radius: 4px; }
+#clock { margin-left: auto; color: var(--text-2); font-variant-numeric: tabular-nums; }
+#alarms { background: var(--alarm); color: #fff; padding: 10px 20px; display: none; }
+#alarms.show { display: block; }
+#alarms div { padding: 2px 0; }
+main { display: grid; gap: 14px; padding: 14px 20px; grid-template-columns: minmax(0, 2fr) minmax(300px, 1fr); max-width: 1500px; margin: auto; }
+main.stale { opacity: .45; }
+section { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 14px 16px; min-width: 0; }
+svg text { fill: var(--text); font-size: 12px; }
+svg .muted { fill: var(--text-2); font-size: 11px; }
+.belt { fill: var(--machine); transition: fill .2s; }
+.belt.on { fill: var(--machine-on); }
+.sensor { fill: #fff; stroke: #80888f; stroke-width: 1.5; }
+.sensor.on { fill: #f2c200; stroke: #7d6500; }
+#table { transition: transform 1.2s; transform-box: fill-box; transform-origin: center; }
+.legend { display: flex; gap: 16px; flex-wrap: wrap; color: var(--text-2); font-size: 12px; margin-top: 6px; }
+.legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; }
+#buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+button { font: inherit; font-weight: 600; padding: 11px; border: 1px solid #a9afb4; border-radius: 5px; background: #f3f4f5; color: var(--text); cursor: pointer; }
+button:hover:enabled { background: #e6e8ea; }
+button:disabled { color: #9aa0a5; border-color: var(--line); cursor: default; }
+button:focus-visible { outline: 3px solid var(--high); outline-offset: 1px; }
+#message { min-height: 1.4em; margin: 8px 0 0; color: var(--text-2); }
+#slots { display: grid; grid-template-columns: repeat(8, 1fr); gap: 5px; }
+.slot { border: 1px solid var(--line); border-radius: 4px; height: 46px; text-align: center; padding-top: 5px; font-size: 12px; color: var(--text-2); }
+.slot b { display: block; color: var(--text); }
+.slot.high { border: 2px solid var(--high); padding-top: 4px; }
+.slot.low { border: 2px solid var(--low); padding-top: 4px; }
+.slot.moving { background: #eef0f1; }
+dl { display: grid; grid-template-columns: 1fr auto; row-gap: 5px; margin: 0; }
+dt { color: var(--text-2); padding-right: 12px; } dd { margin: 0; text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
+.sum { border-top: 1px solid var(--line); padding-top: 5px; }
+.scroll { max-height: 230px; overflow: auto; }
+table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+th { text-align: left; font-weight: 600; color: var(--text-2); position: sticky; top: 0; background: var(--panel); }
+th, td { padding: 4px 10px 4px 0; border-bottom: 1px solid #eceeef; }
+.num { text-align: right; }
+.tag { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 6px; }
+#tip { position: fixed; pointer-events: none; background: #191919; color: #fff; padding: 6px 9px; border-radius: 4px; font-size: 12px; display: none; white-space: pre; }
+a { color: #1b64be; }
+@media (max-width: 950px) { main { grid-template-columns: minmax(0, 1fr); } }
+#events td:first-child, #deliveries td { white-space: nowrap; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Height sorting station</h1>
+  <span id="state" role="status">...</span>
+  <span id="connection"></span>
+  <span id="clock"></span>
+</header>
+<div id="alarms" role="alert"></div>
+
+<main id="main">
+  <section>
+    <h2>Station</h2>
+    <svg viewBox="0 0 760 330" width="100%" role="img" aria-label="Station overview seen from above">
+      <!-- Packages travel from right to left, as in the Factory I/O start view -->
+      <rect id="feeder_conveyor" class="belt" x="640" y="135" width="100" height="60" rx="3"/>
+      <rect id="entry_conveyor" class="belt" x="290" y="135" width="344" height="60" rx="3"/>
+      <rect id="right_conveyor" class="belt" x="180" y="8" width="60" height="104" rx="3"/>
+      <rect id="left_conveyor" class="belt" x="180" y="218" width="60" height="104" rx="3"/>
+      <g id="table">
+        <circle cx="210" cy="165" r="48" fill="#eceeef" stroke="#a9afb4"/>
+        <rect id="rollers" class="belt" x="170" y="141" width="80" height="48" rx="3"/>
+      </g>
+      <g id="load_box" style="display:none">
+        <rect x="190" y="147" width="40" height="36" rx="3" stroke="#fff" stroke-width="2"/>
+      </g>
+      <line x1="560" y1="122" x2="560" y2="208" stroke="#80888f" stroke-width="2" stroke-dasharray="4 3"/>
+      <g id="sensors"></g>
+      <text x="690" y="215" text-anchor="middle">Feeder</text>
+      <text x="425" y="215" text-anchor="middle">Entry conveyor</text>
+      <text x="560" y="86" text-anchor="middle">Light curtain</text>
+      <text x="250" y="64">High packages</text>
+      <text x="250" y="80" class="muted" id="right_count"></text>
+      <text x="250" y="278">Low packages</text>
+      <text x="250" y="294" class="muted" id="left_count"></text>
+      <text x="20" y="160">Turntable</text>
+      <text x="20" y="176" class="muted" id="sorter_state"></text>
+      <text x="20" y="192" class="muted" id="active_package"></text>
+    </svg>
+    <div class="legend">
+      <span><i style="background:var(--machine-on)"></i>Motor on</span>
+      <span><i style="background:var(--machine)"></i>Motor off</span>
+      <span><i style="background:#f2c200;border-radius:50%"></i>Sensor active</span>
+    </div>
+  </section>
+
+  <section>
+    <h2>Operation</h2>
+    <div id="buttons">
+      <button data-command="start">Start</button>
+      <button data-command="stop">Stop</button>
+      <button data-command="reset">Reset alarms</button>
+      <button data-command="clear">Clear tracking</button>
+    </div>
+    <p id="message" role="status"></p>
+    <dl id="interlocks"></dl>
+  </section>
+
+  <section>
+    <h2>Transit ring buffer (oldest first)</h2>
+    <div id="slots"></div>
+    <div class="legend">
+      <span><i style="background:var(--high)"></i>High</span>
+      <span><i style="background:var(--low)"></i>Low</span>
+      <span id="fill"></span>
+    </div>
+  </section>
+
+  <section>
+    <h2>Package balance</h2>
+    <dl id="balance"></dl>
+  </section>
+
+  <section>
+    <h2>Deliveries per minute, last 30 minutes</h2>
+    <svg id="chart" viewBox="0 0 760 190" width="100%" role="img" aria-label="Deliveries per minute. The delivery table shows the single packages."></svg>
+    <div class="legend">
+      <span><i style="background:var(--high)"></i>High</span>
+      <span><i style="background:var(--low)"></i>Low</span>
+    </div>
+  </section>
+
+  <section>
+    <h2>Events</h2>
+    <div class="scroll"><table><tbody id="events"></tbody></table></div>
+  </section>
+
+  <section style="grid-column: 1 / -1">
+    <h2>Last deliveries (<a href="/api/deliveries.csv">download all as CSV</a>)</h2>
+    <div class="scroll"><table>
+      <thead><tr><th>Time</th><th class="num">Package</th><th style="padding-left:30px">Height</th><th class="num">Light curtain to exit</th></tr></thead>
+      <tbody id="deliveries"></tbody>
+    </table></div>
+  </section>
+</main>
+<div id="tip"></div>
+
+<script>
+const $ = id => document.getElementById(id);
+const SVG = "http://www.w3.org/2000/svg";
+const time = s => new Date(s * 1000).toLocaleTimeString([], {hour: "2-digit", minute: "2-digit", second: "2-digit"});
+
+const SENSOR_POSITIONS = {
+  at_entry: [634, 122, "At entry"], low_box: [560, 214, "Low box"], high_box: [560, 110, "High box"],
+  at_turntable_entry: [290, 122, "At turntable entry"], at_front: [154, 204, "At front of the turntable"],
+  at_right_entry: [168, 106, "At right entry"], at_right_exit: [168, 18, "At right exit"],
+  at_left_entry: [168, 226, "At left entry"], at_left_exit: [168, 312, "At left exit"],
+};
+for (const [name, [x, y, label]] of Object.entries(SENSOR_POSITIONS)) {
+  const dot = document.createElementNS(SVG, "circle");
+  dot.id = "s_" + name;
+  dot.setAttribute("class", "sensor");
+  dot.setAttribute("cx", x); dot.setAttribute("cy", y); dot.setAttribute("r", 6);
+  const title = document.createElementNS(SVG, "title");
+  title.textContent = label;
+  dot.append(title);
+  $("sensors").append(dot);
+}
+
+function list(element, rows) {
+  element.replaceChildren(...rows.flatMap(([name, value, sum]) => {
+    const dt = document.createElement("dt"), dd = document.createElement("dd");
+    dt.textContent = name; dd.textContent = value;
+    if (sum) { dt.className = dd.className = "sum"; }
+    return [dt, dd];
+  }));
+}
+
+function showState(data) {
+  const v = data.values;
+  $("clock").textContent = time(data.time);
+  $("connection").textContent = data.connected ? "PLC connected" : "No connection to the PLC, values are old";
+  $("connection").className = data.connected ? "" : "lost";
+  $("main").className = data.connected ? "" : "stale";
+  for (const button of document.querySelectorAll("[data-command]")) button.disabled = true;
+  if (!v) { $("state").textContent = "No data"; return; }
+
+  $("state").textContent = v.state;
+  $("state").className = v.state.toLowerCase();
+  $("alarms").className = v.alarms.length ? "show" : "";
+  $("alarms").replaceChildren(...v.alarms.map(a => {
+    const row = document.createElement("div");
+    const first = v.alarms.length > 1 && a.number === v.first_alarm ? " (came first)" : "";
+    row.textContent = `\u26A0 Alarm ${a.number}: ${a.text}${first}`;
+    return row;
+  }));
+
+  const running = v.state === "Running", on = data.connected;
+  document.querySelector("[data-command=start]").disabled = !on || v.state !== "Ready";
+  document.querySelector("[data-command=stop]").disabled = !on || !running;
+  document.querySelector("[data-command=reset]").disabled = !on || !v.alarms.length;
+  document.querySelector("[data-command=clear]").disabled =
+    !on || running || !(v.transit_count + v.right_count + v.left_count);
+
+  const a = v.actuators, s = v.sensors;
+  for (const name of ["feeder_conveyor", "entry_conveyor", "right_conveyor", "left_conveyor"])
+    $(name).classList.toggle("on", a[name]);
+  $("rollers").classList.toggle("on", a.load || a.unload);
+  $("table").style.transform = a.turn ? "rotate(90deg)" : "";
+  for (const name of Object.keys(SENSOR_POSITIONS)) $("s_" + name).classList.toggle("on", s[name]);
+
+  $("load_box").style.display = v.active_height ? "" : "none";
+  if (v.active_height) $("load_box").firstElementChild.style.fill = `var(--${v.active_height})`;
+  $("sorter_state").textContent = v.sorter_state;
+  $("active_package").textContent = v.active_height ? `Package ${v.active_id}, ${v.active_height}` : "Empty";
+  $("right_count").textContent = `${v.right_count} on the lane`;
+  $("left_count").textContent = `${v.left_count} on the lane`;
+
+  $("slots").replaceChildren(...Array.from({length: v.capacity}, (_, i) => {
+    const item = v.transit[i], slot = document.createElement("div");
+    slot.className = "slot" + (item ? " " + item.height : "") + (i === 0 && v.active_height ? " moving" : "");
+    if (item) {
+      const id = document.createElement("b");
+      id.textContent = item.id;
+      slot.append(id, item.height);
+    }
+    return slot;
+  }));
+  $("fill").textContent = `${v.transit_count} of ${v.capacity} used, highest so far ${v.high_water}`;
+
+  const inside = v.transit_count + v.right_count + v.left_count;
+  const total = v.delivered_high + v.delivered_low + v.discarded + inside;
+  list($("balance"), [
+    ["Delivered high", v.delivered_high], ["Delivered low", v.delivered_low],
+    ["Still in the station", inside], ["Discarded by the operator or buffer full", v.discarded],
+    ["Sum", total, true], ["Measured at the light curtain", v.measured],
+    ["Unaccounted packages", v.measured - total],
+  ]);
+  list($("interlocks"), [
+    ["Emergency stop", s.emergency_stop_ok ? "OK" : "Pressed"],
+    ["Stop button", s.stop_ok ? "OK" : "Pressed"],
+    ["Selector", s.auto ? "Auto" : "Manual"],
+    ["Factory I/O scene", s.scene_running ? "Running" : "Not running"],
+  ]);
+}
+
+function drawChart(minutes) {
+  const left = 30, right = 730, top = 10, bottom = 160;
+  const most = Math.max(4, ...minutes.map(m => m.high + m.low));
+  const step = Math.ceil(most / 4), max = step * 4;
+  const y = n => bottom - (bottom - top) * n / max;
+  const band = (right - left) / minutes.length, width = Math.min(24, band - 6);
+  let out = "";
+  for (let n = 0; n <= max; n += step)
+    out += `<line x1="${left}" x2="${right}" y1="${y(n)}" y2="${y(n)}" stroke="#e3e5e7"/>` +
+           `<text class="muted" x="${left - 7}" y="${y(n) + 4}" text-anchor="end">${n}</text>`;
+  minutes.forEach((m, i) => {
+    const x = left + band * i + (band - width) / 2;
+    const bar = (from, to, colour, round) => {
+      const y0 = y(from), y1 = y(to), r = round ? Math.min(4, y0 - y1) : 0;
+      return `<path fill="var(--${colour})" d="M${x} ${y0}V${y1 + r}q0 ${-r} ${r} ${-r}h${width - 2 * r}q${r} 0 ${r} ${r}V${y0}z"/>`;
+    };
+    if (m.high) out += bar(0, m.high, "high", !m.low);
+    if (m.low) out += `<g transform="translate(0 ${m.high ? -2 : 0})">${bar(m.high, m.high + m.low, "low", true)}</g>`;
+    const label = new Date(m.minute * 1000).toLocaleTimeString([], {hour: "2-digit", minute: "2-digit"});
+    if (i % 5 === 4) out += `<text class="muted" x="${x + width / 2}" y="${bottom + 18}" text-anchor="middle">${label}</text>`;
+    out += `<rect x="${left + band * i}" y="${top}" width="${band}" height="${bottom - top}" fill="transparent" data-tip="${label}\nHigh ${m.high}\nLow ${m.low}"/>`;
+  });
+  $("chart").innerHTML = out;     // Numbers and times only, no text from outside
+}
+$("chart").addEventListener("mousemove", e => {
+  const text = e.target.dataset?.tip;
+  $("tip").style.display = text ? "block" : "none";
+  if (text) {
+    $("tip").textContent = text;
+    $("tip").style.left = Math.min(e.clientX + 14, innerWidth - 90) + "px";
+    $("tip").style.top = e.clientY + 14 + "px";
+  }
+});
+$("chart").addEventListener("mouseleave", () => $("tip").style.display = "none");
+
+function row(cells) {
+  const tr = document.createElement("tr");
+  for (const [text, className, colour] of cells) {
+    const td = document.createElement("td");
+    td.textContent = text;
+    if (className) td.className = className;
+    if (colour) {
+      const tag = document.createElement("i");
+      tag.className = "tag"; tag.style.background = `var(--${colour})`;
+      td.prepend(tag); td.style.paddingLeft = "30px";
+    }
+    tr.append(td);
+  }
+  return tr;
+}
+
+const KINDS = {alarm: "\u26A0 Alarm", cleared: "Alarm cleared", operator: "Operator", state: "State", system: "System"};
+function showHistory(data) {
+  drawChart(data.per_minute);
+  $("events").replaceChildren(...data.events.map(e => row([[time(e.time)], [KINDS[e.kind] || e.kind], [e.text]])));
+  $("deliveries").replaceChildren(...data.deliveries.map(d => row([
+    [time(d.time)], [d.package_id, "num"], [d.height === "high" ? "High" : "Low", "", d.height],
+    [d.cycle_s.toFixed(1) + " s", "num"]])));
+}
+
+async function every(ms, url, show) {
+  try {
+    show(await (await fetch(url)).json());
+  } catch {
+    $("connection").textContent = "SCADA server does not answer";
+    $("connection").className = "lost";
+    $("main").className = "stale";
+  }
+  setTimeout(every, ms, ms, url, show);
+}
+every(400, "/api/state", showState);
+every(2000, "/api/history", showHistory);
+
+let messageTimer;
+function say(text, ms = 4000) {
+  $("message").textContent = text;
+  clearTimeout(messageTimer);
+  messageTimer = setTimeout(() => $("message").textContent = "", ms);
+}
+
+document.querySelectorAll("[data-command]").forEach(button => button.addEventListener("click", async () => {
+  const command = button.dataset.command;
+  if (command === "clear" && button.dataset.armed !== "yes") {
+    button.dataset.armed = "yes";
+    button.textContent = "Line is empty: clear now";
+    say("Remove all packages from the conveyors first, then press again.", 6000);
+    setTimeout(() => { button.dataset.armed = ""; button.textContent = "Clear tracking"; }, 6000);
+    return;
+  }
+  const names = {start: "Start", stop: "Stop", reset: "Reset", clear: "Clear tracking"};
+  try {
+    const reply = await fetch("/api/command", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({command})});
+    say(reply.ok ? `${names[command]} sent` : "Command failed, no connection to the PLC");
+  } catch {
+    say("SCADA server does not answer");
+  }
+}));
+</script>
+</body>
+</html>

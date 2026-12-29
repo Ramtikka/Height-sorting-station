@@ -1,0 +1,15 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4024.16">
+  <DUT Name="ST_Delivery" Id="{7526d5c2-9c90-5af0-a8da-8711ae8fc842}">
+    <Declaration><![CDATA[// One line of the delivery log, written when a package leaves its exit lane.
+TYPE ST_Delivery :
+STRUCT
+    nSequence  : UDINT;           // 1 = first delivery since start-up
+    nPackageId : UDINT;
+    eHeight    : E_PackageHeight;
+    nCycleMs   : UDINT;           // Light curtain to lane exit, in ms
+END_STRUCT
+END_TYPE
+]]></Declaration>
+  </DUT>
+</TcPlcObject>

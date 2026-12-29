@@ -1,0 +1,206 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4024.16">
+  <POU Name="FB_PlantSim" Id="{b0759fe3-f714-5eef-ba55-7f4b51936735}" SpecialFunc="None">
+    <Declaration><![CDATA[// Simple model of the Factory I/O scene for the station tests. Packages move in one
+// dimension per zone. It also checks the mechanics: bCrash becomes TRUE if the table
+// turns while a package is only partly on it, or if two packages meet on the table.
+//
+// The model is much faster than the scene, so that the tests finish in seconds.
+FUNCTION_BLOCK FB_PlantSim
+VAR_INPUT
+    stOut     : ST_StationOutputs;   // From the station
+    bEmit     : BOOL;                // Put new packages on the feeder
+    bStuck    : BOOL;                // Packages on the entry conveyor do not move
+END_VAR
+VAR_OUTPUT
+    stIn          : ST_StationInputs;    // To the station
+    nEmitted      : UDINT;
+    nEmittedHigh  : UDINT;
+    nArrivedRight : UDINT;
+    nArrivedLeft  : UDINT;
+    nWrongLane    : UDINT;
+    bCrash        : BOOL;
+END_VAR
+VAR
+    aPackages  : ARRAY[1..12] OF ST_SimPackage;
+    nAngle     : DINT;       // 0 = load position, 100 = unload position
+    i          : UINT;
+    nOnTable   : UINT;
+    nLastPos   : DINT;       // Position of the package nearest to the emitter
+    nTail      : DINT;
+    bMove      : BOOL;
+    bNextHigh  : BOOL;
+    bPlaced    : BOOL;
+END_VAR
+VAR CONSTANT
+    cStep        : DINT := 100;     // mm per PLC cycle
+    cTurnStep    : DINT := 10;
+    cLength      : DINT := 1200;
+    cPitch       : DINT := 1800;    // Distance between two emitted packages
+    cFeederEnd   : DINT := 1500;
+    cAtEntry     : DINT := 1000;
+    cCurtain     : DINT := 2400;
+    cTableEntry  : DINT := 7400;
+    cTableFront  : DINT := 8900;
+    cLaneSensor  : DINT := 300;
+    cLaneExit    : DINT := 4500;
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[// Turntable: a single Turn signal, returns by itself when the signal is off
+IF stOut.bTurn AND nAngle < 100 THEN
+    nAngle := nAngle + cTurnStep;
+ELSIF NOT stOut.bTurn AND nAngle > 0 THEN
+    nAngle := nAngle - cTurnStep;
+END_IF
+
+// Move the packages
+nOnTable := 0;
+nLastPos := 100000;
+
+FOR i := 1 TO 12 DO
+    CASE aPackages[i].nZone OF
+        1:  // Feeder, then entry conveyor, then rollers of the turntable
+            IF aPackages[i].nPos - cLength / 2 < cFeederEnd THEN
+                bMove := stOut.bFeederConveyor;
+            ELSIF aPackages[i].nPos - cLength / 2 < cTableEntry THEN
+                bMove := stOut.bEntryConveyor AND NOT bStuck;
+            ELSE
+                bMove := stOut.bLoad;
+            END_IF
+
+            IF bMove AND aPackages[i].nPos < cTableFront THEN
+                aPackages[i].nPos := aPackages[i].nPos + cStep;
+            END_IF
+
+            nTail := aPackages[i].nPos - cLength;
+            IF aPackages[i].nPos > cTableEntry + 200 THEN
+                nOnTable := nOnTable + 1;
+                IF nTail < cTableEntry AND nAngle > 0 THEN
+                    bCrash := TRUE;         // Half on the table while it turns
+                END_IF
+            END_IF
+
+            IF nTail >= cTableEntry AND nAngle > 0 THEN
+                aPackages[i].nZone := 2;    // Now carried by the table
+            END_IF
+
+            IF aPackages[i].nPos < nLastPos THEN
+                nLastPos := aPackages[i].nPos;
+            END_IF
+
+        2:  // On the table. The rollers push it to a lane once the table has turned
+            nOnTable := nOnTable + 1;
+            IF nAngle >= 100 AND stOut.bUnload THEN
+                aPackages[i].nZone := 3;
+                aPackages[i].nPos := 0;
+            ELSIF nAngle >= 100 AND stOut.bLoad THEN
+                aPackages[i].nZone := 4;
+                aPackages[i].nPos := 0;
+            END_IF
+
+        3, 4:
+            IF aPackages[i].nPos < cLength / 2 THEN
+                bMove := (aPackages[i].nZone = 3 AND stOut.bUnload)
+                      OR (aPackages[i].nZone = 4 AND stOut.bLoad);
+                IF nAngle < 100 THEN
+                    bCrash := TRUE;         // Table turned away during the discharge
+                END_IF
+            ELSE
+                bMove := (aPackages[i].nZone = 3 AND stOut.bRightConveyor)
+                      OR (aPackages[i].nZone = 4 AND stOut.bLeftConveyor);
+            END_IF
+
+            IF bMove THEN
+                aPackages[i].nPos := aPackages[i].nPos + cStep;
+            END_IF
+
+            IF aPackages[i].nPos >= cLaneExit + cLength THEN
+                IF aPackages[i].nZone = 3 THEN
+                    nArrivedRight := nArrivedRight + 1;
+                ELSE
+                    nArrivedLeft := nArrivedLeft + 1;
+                END_IF
+                IF aPackages[i].bHigh <> (aPackages[i].nZone = 3) THEN
+                    nWrongLane := nWrongLane + 1;
+                END_IF
+                aPackages[i].nZone := 0;
+            END_IF
+    END_CASE
+END_FOR
+
+IF nOnTable > 1 THEN
+    bCrash := TRUE;
+END_IF
+
+// Emitter: irregular mix of high and low packages
+IF bEmit AND nLastPos >= cPitch THEN
+    bPlaced := FALSE;
+    FOR i := 1 TO 12 DO
+        IF NOT bPlaced AND aPackages[i].nZone = 0 THEN
+            bPlaced := TRUE;
+            bNextHigh := (nEmitted MOD 3 = 0) OR (nEmitted MOD 7 = 2);
+            aPackages[i].nZone := 1;
+            aPackages[i].nPos := 0;
+            aPackages[i].bHigh := bNextHigh;
+            nEmitted := nEmitted + 1;
+            IF bNextHigh THEN
+                nEmittedHigh := nEmittedHigh + 1;
+            END_IF
+        END_IF
+    END_FOR
+END_IF
+
+// Sensors
+stIn.bAtLoadPosition := (nAngle = 0);
+stIn.bAtUnloadPosition := (nAngle >= 100);
+stIn.bAtEntry := Covers(nZone := 1, nSensor := cAtEntry, bHighOnly := FALSE);
+stIn.bLowBox := Covers(nZone := 1, nSensor := cCurtain, bHighOnly := FALSE);
+stIn.bHighBox := Covers(nZone := 1, nSensor := cCurtain, bHighOnly := TRUE);
+stIn.bAtTurntableEntry := Covers(nZone := 1, nSensor := cTableEntry, bHighOnly := FALSE);
+stIn.bAtFront := Covers(nZone := 1, nSensor := cTableFront, bHighOnly := FALSE)
+              OR Covers(nZone := 2, nSensor := 0, bHighOnly := FALSE);
+stIn.bAtRightEntry := Covers(nZone := 3, nSensor := cLaneSensor, bHighOnly := FALSE);
+stIn.bAtLeftEntry := Covers(nZone := 4, nSensor := cLaneSensor, bHighOnly := FALSE);
+stIn.bAtRightExit := Covers(nZone := 3, nSensor := cLaneExit, bHighOnly := FALSE);
+stIn.bAtLeftExit := Covers(nZone := 4, nSensor := cLaneExit, bHighOnly := FALSE);]]></ST>
+    </Implementation>
+    <Method Name="Covers" Id="{7cb84006-b853-5904-ab2b-a2dc25f74f8b}">
+      <Declaration><![CDATA[// TRUE if any package in the zone is in front of a sensor at position nSensor.
+METHOD PRIVATE Covers : BOOL
+VAR_INPUT
+    nZone     : UINT;
+    nSensor   : DINT;
+    bHighOnly : BOOL;
+END_VAR
+VAR
+    n : UINT;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[Covers := FALSE;
+FOR n := 1 TO 12 DO
+    IF aPackages[n].nZone = nZone
+       AND aPackages[n].nPos >= nSensor
+       AND aPackages[n].nPos - cLength < nSensor
+       AND (aPackages[n].bHigh OR NOT bHighOnly) THEN
+        Covers := TRUE;
+    END_IF
+END_FOR]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="RemoveAll" Id="{6e2d8492-fec2-5b41-9ab4-27e36c0c9948}">
+      <Declaration><![CDATA[// The operator empties the line by hand.
+METHOD PUBLIC RemoveAll
+VAR
+    n : UINT;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[FOR n := 1 TO 12 DO
+    aPackages[n].nZone := 0;
+END_FOR]]></ST>
+      </Implementation>
+    </Method>
+  </POU>
+</TcPlcObject>

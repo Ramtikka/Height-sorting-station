@@ -1,0 +1,21 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4024.16">
+  <GVL Name="GVL" Id="{577d2179-9d5b-532e-9478-be2c98256e94}">
+    <Declaration><![CDATA[{attribute 'qualified_only'}
+// Memory shared with the TF6250 Modbus TCP server. The names GVL.mb_... are the
+// ones the server's default configuration looks for, so do not rename them.
+//
+// Direction as seen by the Modbus client:
+//   mb_Input_Coils      client READS   (PLC -> Factory I/O actuators)
+//   mb_Output_Coils     client WRITES  (Factory I/O sensors, SCADA commands -> PLC)
+//   mb_Input_Registers  client READS   (PLC -> counter display and SCADA)
+//   mb_Output_Registers client WRITES  (not used)
+VAR_GLOBAL
+    mb_Input_Coils      : ARRAY[0..255] OF BOOL;
+    mb_Output_Coils     : ARRAY[0..255] OF BOOL;
+    mb_Input_Registers  : ARRAY[0..255] OF WORD;
+    mb_Output_Registers : ARRAY[0..255] OF WORD;
+END_VAR
+]]></Declaration>
+  </GVL>
+</TcPlcObject>

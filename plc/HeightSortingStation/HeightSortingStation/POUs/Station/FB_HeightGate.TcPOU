@@ -1,0 +1,45 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4024.16">
+  <POU Name="FB_HeightGate" Id="{ef74fa77-4b0c-5406-b547-4f395e5f1d82}" SpecialFunc="None">
+    <Declaration><![CDATA[// Classifies a package while it passes the light curtain.
+//
+// The result is given when the package LEAVES the curtain. Reading the upper beam
+// at the leading edge would misread a high box if its two signals arrived in
+// different Modbus telegrams.
+//
+// Call this every cycle, also while the station is stopped, so that a package
+// coasting through the curtain is still counted.
+FUNCTION_BLOCK FB_HeightGate
+VAR_INPUT
+    bLowBeam  : BOOL;
+    bHighBeam : BOOL;
+END_VAR
+VAR_OUTPUT
+    bMeasured : BOOL;             // TRUE for one cycle per package
+    eHeight   : E_PackageHeight;  // Valid while bMeasured is TRUE
+END_VAR
+VAR
+    fbLowFalling : F_TRIG;
+    bHighSeen    : BOOL;
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[fbLowFalling(CLK := bLowBeam);
+bMeasured := FALSE;
+
+IF bLowBeam AND bHighBeam THEN
+    bHighSeen := TRUE;
+END_IF
+
+IF fbLowFalling.Q THEN
+    IF bHighSeen THEN
+        eHeight := E_PackageHeight.High;
+    ELSE
+        eHeight := E_PackageHeight.Low;
+    END_IF
+    bHighSeen := FALSE;
+    bMeasured := TRUE;
+END_IF]]></ST>
+    </Implementation>
+  </POU>
+</TcPlcObject>

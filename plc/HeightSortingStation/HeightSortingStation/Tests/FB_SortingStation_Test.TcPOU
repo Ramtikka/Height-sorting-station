@@ -1,0 +1,306 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4024.16">
+  <POU Name="FB_SortingStation_Test" Id="{0bef2c52-6d59-5587-8fe3-088b394cbe3b}" SpecialFunc="None">
+    <Declaration><![CDATA[// Runs the complete station against the simulated plant. Each test needs many PLC
+// cycles, so its station, plant and cycle counter live in the suite.
+FUNCTION_BLOCK FB_SortingStation_Test EXTENDS TcUnit.FB_TestSuite
+VAR
+    fbFlowStation  : FB_SortingStation;
+    fbFlowPlant    : FB_PlantSim;
+    nFlowCycles    : UDINT;
+
+    fbStopStation  : FB_SortingStation;
+    fbStopPlant    : FB_PlantSim;
+    nStopCycles    : UDINT;
+    bLastTurn      : BOOL;
+    bTurnDropped   : BOOL;
+
+    fbLostStation  : FB_SortingStation;
+    fbLostPlant    : FB_PlantSim;
+    nLostCycles    : UDINT;
+    nLostStep      : UINT;
+
+    fbGhostStation : FB_SortingStation;
+    nGhostCycles   : UDINT;
+END_VAR
+VAR CONSTANT
+    cPackages : UDINT := 24;
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[All_packages_reach_the_correct_lane();
+No_package_is_lost_by_stops_and_emergency_stops();
+Missing_package_raises_an_alarm_and_can_be_cleared();
+Untracked_package_raises_an_alarm();
+Emergency_stop_switches_all_motors_off();
+Start_is_blocked_until_reset();
+Package_is_measured_while_stopped();]]></ST>
+    </Implementation>
+    <Method Name="Connect" Id="{024dbac7-54b4-58de-99aa-0caf0e685003}">
+      <Declaration><![CDATA[// Healthy operator panel: Auto, nothing pressed, scene running.
+METHOD PRIVATE Connect : ST_StationInputs
+VAR_INPUT
+    stSensors : ST_StationInputs;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[stSensors.bStopOk := TRUE;
+stSensors.bEStopOk := TRUE;
+stSensors.bAuto := TRUE;
+stSensors.bSceneRunning := TRUE;
+Connect := stSensors;]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="All_packages_reach_the_correct_lane" Id="{a856e87a-d47b-56e9-9654-c4097f00c15a}">
+      <Declaration><![CDATA[METHOD PRIVATE All_packages_reach_the_correct_lane
+VAR
+    stIn  : ST_StationInputs;
+    bDone : BOOL;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[TEST('All_packages_reach_the_correct_lane');
+
+nFlowCycles := nFlowCycles + 1;
+stIn := Connect(stSensors := fbFlowPlant.stIn);
+stIn.bStartPB := (nFlowCycles = 5);
+
+fbFlowStation(stIn := stIn);
+fbFlowPlant(stOut := fbFlowStation.stOut, bEmit := fbFlowPlant.nEmitted < cPackages);
+
+bDone := (fbFlowPlant.nArrivedRight + fbFlowPlant.nArrivedLeft) >= cPackages
+         AND fbFlowStation.nInProcess = 0;
+
+IF bDone OR nFlowCycles > 6000 THEN
+    AssertTrue(Condition := bDone, Message := 'Not all packages arrived');
+    AssertFalse(Condition := fbFlowPlant.bCrash, Message := 'Packages collided');
+    AssertEquals_UDINT(Expected := 0, Actual := fbFlowPlant.nWrongLane, Message := 'Package on the wrong lane');
+    AssertEquals_UDINT(Expected := cPackages, Actual := fbFlowStation.nMeasured, Message := 'Measured');
+    AssertEquals_UDINT(Expected := fbFlowPlant.nEmittedHigh, Actual := fbFlowStation.nDeliveredHigh,
+                       Message := 'High packages counted');
+    AssertEquals_UDINT(Expected := cPackages - fbFlowPlant.nEmittedHigh, Actual := fbFlowStation.nDeliveredLow,
+                       Message := 'Low packages counted');
+    AssertEquals_UDINT(Expected := 0, Actual := fbFlowStation.nInProcess, Message := 'Buffers must be empty');
+    AssertTrue(Condition := fbFlowStation.nHighWater > 1, Message := 'Test must use the buffer');
+    AssertTrue(Condition := fbFlowStation.nAlarmWord = 0, Message := 'No alarm expected');
+    TEST_FINISHED();
+END_IF]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="No_package_is_lost_by_stops_and_emergency_stops" Id="{18aac0d3-fae5-5808-8adf-7bf91d6837ed}">
+      <Declaration><![CDATA[METHOD PRIVATE No_package_is_lost_by_stops_and_emergency_stops
+VAR
+    stIn   : ST_StationInputs;
+    nPhase : UDINT;
+    bDone  : BOOL;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[TEST('No_package_is_lost_by_stops_and_emergency_stops');
+
+// Every 97 cycles the station is stopped, alternately by the stop button and by the
+// emergency stop, and then started again. 97 is a prime number, so the stops hit all
+// steps of the sequence.
+nStopCycles := nStopCycles + 1;
+nPhase := nStopCycles MOD 97;
+
+stIn := Connect(stSensors := fbStopPlant.stIn);
+IF nPhase >= 50 AND nPhase < 53 THEN
+    IF (nStopCycles / 97) MOD 2 = 0 THEN
+        stIn.bStopOk := FALSE;
+    ELSE
+        stIn.bEStopOk := FALSE;
+    END_IF
+END_IF
+stIn.bResetPB := (nPhase = 56);
+stIn.bStartPB := (nPhase = 60);
+
+fbStopStation(stIn := stIn);
+
+// While stopped, the table must hold its position
+IF bLastTurn AND NOT fbStopStation.stOut.bTurn AND fbStopStation.eState <> E_StationState.Running THEN
+    bTurnDropped := TRUE;
+END_IF
+bLastTurn := fbStopStation.stOut.bTurn;
+
+fbStopPlant(stOut := fbStopStation.stOut, bEmit := fbStopPlant.nEmitted < cPackages);
+
+bDone := (fbStopPlant.nArrivedRight + fbStopPlant.nArrivedLeft) >= cPackages
+         AND fbStopStation.nInProcess = 0;
+
+IF bDone OR nStopCycles > 8000 THEN
+    AssertTrue(Condition := bDone, Message := 'Not all packages arrived');
+    AssertFalse(Condition := fbStopPlant.bCrash, Message := 'Packages collided');
+    AssertFalse(Condition := bTurnDropped, Message := 'Table swung back during a stop');
+    AssertEquals_UDINT(Expected := 0, Actual := fbStopPlant.nWrongLane, Message := 'Package on the wrong lane');
+    AssertEquals_UDINT(Expected := cPackages, Actual := fbStopStation.nMeasured, Message := 'Measured');
+    AssertEquals_UDINT(Expected := cPackages,
+                       Actual := fbStopStation.nDeliveredHigh + fbStopStation.nDeliveredLow,
+                       Message := 'Delivered');
+    AssertEquals_UDINT(Expected := 0, Actual := fbStopStation.nDiscarded, Message := 'Nothing discarded');
+    TEST_FINISHED();
+END_IF]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="Missing_package_raises_an_alarm_and_can_be_cleared" Id="{1b0639bf-0b44-5f38-b5d7-d36fd4e87077}">
+      <Declaration><![CDATA[METHOD PRIVATE Missing_package_raises_an_alarm_and_can_be_cleared
+VAR
+    stIn  : ST_StationInputs;
+    stCmd : ST_ScadaCommands;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[TEST('Missing_package_raises_an_alarm_and_can_be_cleared');
+
+nLostCycles := nLostCycles + 1;
+stIn := Connect(stSensors := fbLostPlant.stIn);
+stIn.bStartPB := (nLostCycles = 5);
+fbLostStation.stTimeouts.tTransit := T#1S;
+
+CASE nLostStep OF
+    0:  // Take the package away right after it was measured
+        IF fbLostStation.nMeasured = 1 THEN
+            fbLostPlant.RemoveAll();
+            nLostStep := 1;
+        END_IF
+
+    1:  // Wait for the alarm
+        IF fbLostStation.eState = E_StationState.Alarm THEN
+            AssertEquals_UINT(Expected := 8, Actual := fbLostStation.nFirstOut, Message := 'Alarm: package lost');
+            AssertEquals_UDINT(Expected := 1, Actual := fbLostStation.nInProcess,
+                               Message := 'The record must be kept until the operator clears it');
+            stCmd.bClearTracking := TRUE;
+            stIn.bResetPB := TRUE;
+            nLostStep := 2;
+        END_IF
+
+    2:
+        AssertEquals_UDINT(Expected := 0, Actual := fbLostStation.nInProcess, Message := 'Tracking is empty');
+        AssertEquals_UDINT(Expected := 1, Actual := fbLostStation.nDiscarded, Message := 'One package written off');
+        AssertTrue(Condition := fbLostStation.eState = E_StationState.Ready, Message := 'Ready to start again');
+        TEST_FINISHED();
+        nLostStep := 3;
+END_CASE
+
+fbLostStation(stIn := stIn, stCmd := stCmd);
+fbLostPlant(stOut := fbLostStation.stOut, bEmit := fbLostPlant.nEmitted < 1);
+
+IF nLostCycles > 5000 AND nLostStep < 2 THEN
+    AssertTrue(Condition := FALSE, Message := 'The alarm never came');
+    TEST_FINISHED();
+END_IF]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="Untracked_package_raises_an_alarm" Id="{65b8edf1-c3d7-5bd3-9464-7f6b62b409e4}">
+      <Declaration><![CDATA[METHOD PRIVATE Untracked_package_raises_an_alarm
+VAR
+    stIn : ST_StationInputs;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[TEST('Untracked_package_raises_an_alarm');
+
+// A package stands at the turntable, but the light curtain never saw it
+nGhostCycles := nGhostCycles + 1;
+stIn := Connect(stSensors := stIn);
+stIn.bAtLoadPosition := TRUE;
+stIn.bAtTurntableEntry := TRUE;
+stIn.bStartPB := (nGhostCycles = 5);
+fbGhostStation.stTimeouts.tUntracked := T#100MS;
+fbGhostStation(stIn := stIn);
+
+AssertFalse(Condition := fbGhostStation.stOut.bLoad, Message := 'An unknown package must not be sorted');
+
+IF fbGhostStation.eState = E_StationState.Alarm OR nGhostCycles > 1000 THEN
+    AssertEquals_UINT(Expected := 7, Actual := fbGhostStation.nFirstOut, Message := 'Alarm: untracked package');
+    TEST_FINISHED();
+END_IF]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="Emergency_stop_switches_all_motors_off" Id="{8814d202-4a3c-5ca1-8379-8c26108b4b26}">
+      <Declaration><![CDATA[METHOD PRIVATE Emergency_stop_switches_all_motors_off
+VAR
+    fbStation : FB_SortingStation;
+    stIn      : ST_StationInputs;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[TEST('Emergency_stop_switches_all_motors_off');
+
+stIn := Connect(stSensors := stIn);
+stIn.bAtLoadPosition := TRUE;
+fbStation(stIn := stIn);
+stIn.bStartPB := TRUE;
+fbStation(stIn := stIn);
+AssertTrue(Condition := fbStation.eState = E_StationState.Running, Message := 'Must run after Start');
+AssertTrue(Condition := fbStation.stOut.bFeederConveyor AND fbStation.stOut.bEntryConveyor,
+           Message := 'Entry conveyors must run');
+
+stIn.bEStopOk := FALSE;
+fbStation(stIn := stIn);
+AssertFalse(Condition := fbStation.stOut.bFeederConveyor OR fbStation.stOut.bEntryConveyor
+                         OR fbStation.stOut.bLoad OR fbStation.stOut.bUnload
+                         OR fbStation.stOut.bLeftConveyor OR fbStation.stOut.bRightConveyor,
+            Message := 'All motors must be off in the same cycle');
+AssertTrue(Condition := fbStation.stOut.bRed, Message := 'Red light must be on');
+
+TEST_FINISHED();]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="Start_is_blocked_until_reset" Id="{23c6eed0-edb7-597b-b1ce-6216dd80765f}">
+      <Declaration><![CDATA[METHOD PRIVATE Start_is_blocked_until_reset
+VAR
+    fbStation : FB_SortingStation;
+    stIn      : ST_StationInputs;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[TEST('Start_is_blocked_until_reset');
+
+fbStation(stIn := stIn);                       // Emergency stop pressed
+stIn := Connect(stSensors := stIn);
+fbStation(stIn := stIn);                       // Released again
+stIn.bStartPB := TRUE;
+fbStation(stIn := stIn);
+AssertTrue(Condition := fbStation.eState = E_StationState.Alarm, Message := 'Start must not work before Reset');
+
+stIn.bStartPB := FALSE;
+stIn.bResetPB := TRUE;
+fbStation(stIn := stIn);
+AssertTrue(Condition := fbStation.eState = E_StationState.Ready, Message := 'Reset must not start the station');
+
+stIn.bStartPB := TRUE;
+fbStation(stIn := stIn);
+AssertTrue(Condition := fbStation.eState = E_StationState.Running, Message := 'Start works after Reset');
+
+TEST_FINISHED();]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="Package_is_measured_while_stopped" Id="{d8dea150-5b82-530d-8dce-9f17797bfcb0}">
+      <Declaration><![CDATA[METHOD PRIVATE Package_is_measured_while_stopped
+VAR
+    fbStation : FB_SortingStation;
+    stIn      : ST_StationInputs;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[TEST('Package_is_measured_while_stopped');
+
+// The conveyor coasts and the package leaves the light curtain after the stop
+stIn := Connect(stSensors := stIn);
+stIn.bLowBox := TRUE;
+stIn.bHighBox := TRUE;
+fbStation(stIn := stIn);
+stIn.bLowBox := FALSE;
+stIn.bHighBox := FALSE;
+fbStation(stIn := stIn);
+
+AssertFalse(Condition := fbStation.eState = E_StationState.Running, Message := 'Station is stopped');
+AssertEquals_UDINT(Expected := 1, Actual := fbStation.nMeasured, Message := 'Package must be measured');
+AssertTrue(Condition := fbStation.aTransitView[0].eHeight = E_PackageHeight.High, Message := 'It was high');
+
+TEST_FINISHED();]]></ST>
+      </Implementation>
+    </Method>
+  </POU>
+</TcPlcObject>

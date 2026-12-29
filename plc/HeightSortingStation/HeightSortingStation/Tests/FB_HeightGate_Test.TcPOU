@@ -1,0 +1,107 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4024.16">
+  <POU Name="FB_HeightGate_Test" Id="{faf29a34-6557-57a2-b115-55570e7207bf}" SpecialFunc="None">
+    <Declaration><![CDATA[FUNCTION_BLOCK FB_HeightGate_Test EXTENDS TcUnit.FB_TestSuite
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[Low_box_is_low();
+High_box_is_high();
+Late_upper_beam_is_still_high();
+High_result_does_not_carry_over();
+Upper_beam_alone_is_ignored();]]></ST>
+    </Implementation>
+    <Method Name="Low_box_is_low" Id="{41f70831-f2d1-5b95-83b2-61b607e26801}">
+      <Declaration><![CDATA[METHOD PRIVATE Low_box_is_low
+VAR
+    fbGate : FB_HeightGate;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[TEST('Low_box_is_low');
+
+fbGate(bLowBeam := FALSE, bHighBeam := FALSE);
+AssertFalse(Condition := fbGate.bMeasured, Message := 'No result without a package');
+fbGate(bLowBeam := TRUE, bHighBeam := FALSE);
+AssertFalse(Condition := fbGate.bMeasured, Message := 'No result before the package has passed');
+fbGate(bLowBeam := FALSE, bHighBeam := FALSE);
+AssertTrue(Condition := fbGate.bMeasured, Message := 'Result when the package leaves');
+AssertTrue(Condition := fbGate.eHeight = E_PackageHeight.Low, Message := 'Must be low');
+fbGate(bLowBeam := FALSE, bHighBeam := FALSE);
+AssertFalse(Condition := fbGate.bMeasured, Message := 'Only one result per package');
+
+TEST_FINISHED();]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="High_box_is_high" Id="{142a389e-a05f-54b2-b2d5-1b0f3ca0952c}">
+      <Declaration><![CDATA[METHOD PRIVATE High_box_is_high
+VAR
+    fbGate : FB_HeightGate;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[TEST('High_box_is_high');
+
+fbGate(bLowBeam := TRUE, bHighBeam := TRUE);
+fbGate(bLowBeam := FALSE, bHighBeam := FALSE);
+AssertTrue(Condition := fbGate.bMeasured, Message := 'Must be measured');
+AssertTrue(Condition := fbGate.eHeight = E_PackageHeight.High, Message := 'Must be high');
+
+TEST_FINISHED();]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="Late_upper_beam_is_still_high" Id="{3f769674-3d92-5b47-8ca2-f41a9c349b7a}">
+      <Declaration><![CDATA[METHOD PRIVATE Late_upper_beam_is_still_high
+VAR
+    fbGate : FB_HeightGate;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[TEST('Late_upper_beam_is_still_high');
+
+// The two beams arrive in different Modbus telegrams
+fbGate(bLowBeam := TRUE, bHighBeam := FALSE);
+fbGate(bLowBeam := TRUE, bHighBeam := TRUE);
+fbGate(bLowBeam := TRUE, bHighBeam := FALSE);
+fbGate(bLowBeam := FALSE, bHighBeam := FALSE);
+AssertTrue(Condition := fbGate.eHeight = E_PackageHeight.High, Message := 'Must be high');
+
+TEST_FINISHED();]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="High_result_does_not_carry_over" Id="{16d03296-b844-5f08-b278-fb110d541654}">
+      <Declaration><![CDATA[METHOD PRIVATE High_result_does_not_carry_over
+VAR
+    fbGate : FB_HeightGate;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[TEST('High_result_does_not_carry_over');
+
+fbGate(bLowBeam := TRUE, bHighBeam := TRUE);
+fbGate(bLowBeam := FALSE, bHighBeam := TRUE);
+fbGate(bLowBeam := FALSE, bHighBeam := FALSE);
+fbGate(bLowBeam := TRUE, bHighBeam := FALSE);
+fbGate(bLowBeam := FALSE, bHighBeam := FALSE);
+AssertTrue(Condition := fbGate.eHeight = E_PackageHeight.Low, Message := 'The next low package must be low');
+
+TEST_FINISHED();]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="Upper_beam_alone_is_ignored" Id="{1ab4ee67-9881-58e8-b11c-0ece3454a1c1}">
+      <Declaration><![CDATA[METHOD PRIVATE Upper_beam_alone_is_ignored
+VAR
+    fbGate : FB_HeightGate;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[TEST('Upper_beam_alone_is_ignored');
+
+fbGate(bLowBeam := FALSE, bHighBeam := TRUE);
+fbGate(bLowBeam := FALSE, bHighBeam := FALSE);
+AssertFalse(Condition := fbGate.bMeasured, Message := 'No package was there');
+
+TEST_FINISHED();]]></ST>
+      </Implementation>
+    </Method>
+  </POU>
+</TcPlcObject>

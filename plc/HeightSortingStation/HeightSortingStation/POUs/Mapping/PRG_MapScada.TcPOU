@@ -1,0 +1,79 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4024.16">
+  <POU Name="PRG_MapScada" Id="{c6f672d8-e211-53e5-ac21-dfe420ad7cac}" SpecialFunc="None">
+    <Declaration><![CDATA[// Publishes the station data as Modbus input registers.
+// The register map is documented in docs/io-map.md and used by scada/register_map.py.
+// 32-bit values use two registers, low word first.
+PROGRAM PRG_MapScada
+VAR
+    nHeartbeat : WORD;
+    aBits      : ARRAY[0..15] OF BOOL;
+    i          : UINT;
+    nBase      : UINT;
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[nHeartbeat := nHeartbeat + 1;
+
+// Counter display in the scene: all delivered packages
+GVL.mb_Input_Registers[0] := UDINT_TO_WORD(MAIN.fbStation.nDeliveredHigh + MAIN.fbStation.nDeliveredLow);
+
+// Status
+GVL.mb_Input_Registers[10] := nHeartbeat;
+GVL.mb_Input_Registers[11] := UINT_TO_WORD(MAIN.fbStation.eState);
+GVL.mb_Input_Registers[12] := MAIN.fbStation.nAlarmWord;
+GVL.mb_Input_Registers[13] := UINT_TO_WORD(MAIN.fbStation.nFirstOut);
+GVL.mb_Input_Registers[14] := UINT_TO_WORD(MAIN.fbStation.eSorterState);
+GVL.mb_Input_Registers[15] := UINT_TO_WORD(MAIN.fbStation.eActiveHeight);
+
+// Counters
+GVL.mb_Input_Registers[16] := UDINT_TO_WORD(MAIN.fbStation.nMeasured);
+GVL.mb_Input_Registers[17] := UDINT_TO_WORD(SHR(MAIN.fbStation.nMeasured, 16));
+GVL.mb_Input_Registers[18] := UDINT_TO_WORD(MAIN.fbStation.nDeliveredHigh);
+GVL.mb_Input_Registers[19] := UDINT_TO_WORD(SHR(MAIN.fbStation.nDeliveredHigh, 16));
+GVL.mb_Input_Registers[20] := UDINT_TO_WORD(MAIN.fbStation.nDeliveredLow);
+GVL.mb_Input_Registers[21] := UDINT_TO_WORD(SHR(MAIN.fbStation.nDeliveredLow, 16));
+GVL.mb_Input_Registers[22] := UDINT_TO_WORD(MAIN.fbStation.nDiscarded);
+GVL.mb_Input_Registers[23] := UDINT_TO_WORD(SHR(MAIN.fbStation.nDiscarded, 16));
+GVL.mb_Input_Registers[24] := UINT_TO_WORD(MAIN.fbStation.nTransitCount);
+GVL.mb_Input_Registers[25] := UINT_TO_WORD(MAIN.fbStation.nRightCount);
+GVL.mb_Input_Registers[26] := UINT_TO_WORD(MAIN.fbStation.nLeftCount);
+GVL.mb_Input_Registers[27] := UINT_TO_WORD(MAIN.fbStation.nHighWater);
+
+// Sensors (28 = coils 0..15, 29 bit 0 = scene running), actuators (30)
+FOR i := 0 TO 15 DO
+    aBits[i] := GVL.mb_Output_Coils[i];
+END_FOR
+GVL.mb_Input_Registers[28] := F_PackBits(aBits := aBits);
+GVL.mb_Input_Registers[29] := BOOL_TO_WORD(GVL.mb_Output_Coils[16]);
+
+FOR i := 0 TO 15 DO
+    aBits[i] := GVL.mb_Input_Coils[i];
+END_FOR
+GVL.mb_Input_Registers[30] := F_PackBits(aBits := aBits);
+
+GVL.mb_Input_Registers[31] := UDINT_TO_WORD(MAIN.fbStation.nActiveId);
+GVL.mb_Input_Registers[32] := UDINT_TO_WORD(SHR(MAIN.fbStation.nActiveId, 16));
+GVL.mb_Input_Registers[33] := UINT_TO_WORD(GVL_Param.cBufferSize);
+
+// Transit ring buffer, oldest first: package number (low word), height
+FOR i := 0 TO GVL_Param.cBufferSize - 1 DO
+    nBase := 40 + i * 2;
+    GVL.mb_Input_Registers[nBase] := UDINT_TO_WORD(MAIN.fbStation.aTransitView[i].nId);
+    GVL.mb_Input_Registers[nBase + 1] := UINT_TO_WORD(MAIN.fbStation.aTransitView[i].eHeight);
+END_FOR
+
+// Delivery log: sequence (low word), package number (low word), height, cycle time in 0.1 s
+FOR i := 0 TO GVL_Param.cDeliveryLogSize - 1 DO
+    nBase := 80 + i * 4;
+    GVL.mb_Input_Registers[nBase] := UDINT_TO_WORD(MAIN.fbStation.aDeliveries[i].nSequence);
+    GVL.mb_Input_Registers[nBase + 1] := UDINT_TO_WORD(MAIN.fbStation.aDeliveries[i].nPackageId);
+    GVL.mb_Input_Registers[nBase + 2] := UINT_TO_WORD(MAIN.fbStation.aDeliveries[i].eHeight);
+    GVL.mb_Input_Registers[nBase + 3] := UDINT_TO_WORD(MAIN.fbStation.aDeliveries[i].nCycleMs / 100);
+END_FOR
+
+GVL.mb_Input_Registers[112] := UDINT_TO_WORD(MAIN.fbStation.nDeliveries);
+GVL.mb_Input_Registers[113] := UDINT_TO_WORD(SHR(MAIN.fbStation.nDeliveries, 16));]]></ST>
+    </Implementation>
+  </POU>
+</TcPlcObject>

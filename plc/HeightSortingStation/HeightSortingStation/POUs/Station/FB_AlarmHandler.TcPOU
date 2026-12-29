@@ -1,0 +1,48 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4024.16">
+  <POU Name="FB_AlarmHandler" Id="{220ea4f1-9f64-5f98-8fe0-72a08e59ab8a}" SpecialFunc="None">
+    <Declaration><![CDATA[// Latches alarms until the operator resets them. An alarm whose cause is still
+// present cannot be reset. nFirstOut shows which alarm came first.
+FUNCTION_BLOCK FB_AlarmHandler
+VAR_INPUT
+    aCondition : ARRAY[1..GVL_Param.cAlarmCount] OF BOOL;
+    bReset     : BOOL;        // Edge evaluated by the caller
+END_VAR
+VAR_OUTPUT
+    bActive    : BOOL;
+    nAlarmWord : WORD;        // Alarm n = bit n-1
+    nFirstOut  : UINT;        // Alarm number, see E_Alarm
+END_VAR
+VAR
+    aLatched   : ARRAY[1..GVL_Param.cAlarmCount] OF BOOL;
+    i          : UINT;
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[IF bReset THEN
+    nFirstOut := 0;
+END_IF
+
+bActive := FALSE;
+nAlarmWord := 0;
+
+FOR i := 1 TO GVL_Param.cAlarmCount DO
+    IF bReset THEN
+        aLatched[i] := FALSE;
+    END_IF
+
+    IF aCondition[i] THEN
+        aLatched[i] := TRUE;
+    END_IF
+
+    IF aLatched[i] THEN
+        bActive := TRUE;
+        nAlarmWord := nAlarmWord OR SHL(WORD#1, i - 1);
+        IF nFirstOut = 0 THEN
+            nFirstOut := i;
+        END_IF
+    END_IF
+END_FOR]]></ST>
+    </Implementation>
+  </POU>
+</TcPlcObject>

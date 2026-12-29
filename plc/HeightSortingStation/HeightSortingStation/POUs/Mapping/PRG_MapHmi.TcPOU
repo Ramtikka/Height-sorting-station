@@ -1,0 +1,68 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4024.16">
+  <POU Name="PRG_MapHmi" Id="{0f7736f6-f2b1-57b9-b8a6-0773d72f6bc2}" SpecialFunc="None">
+    <Declaration><![CDATA[// Prepares the texts and lamps of the HMI screen (VISUs/HMI).
+// The buttons are read in PRG_MapInputs, together with the SCADA commands.
+PROGRAM PRG_MapHmi
+VAR
+    i : UINT;
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[GVL_Hmi.bRunning := (MAIN.fbStation.eState = E_StationState.Running);
+GVL_Hmi.bReady := (MAIN.fbStation.eState = E_StationState.Ready);
+GVL_Hmi.bAlarm := (MAIN.fbStation.eState = E_StationState.Alarm);
+
+CASE MAIN.fbStation.eState OF
+    E_StationState.Ready:   GVL_Hmi.sState := 'Ready: press Start';
+    E_StationState.Running: GVL_Hmi.sState := 'Running';
+    E_StationState.Alarm:   GVL_Hmi.sState := 'Alarm: fix the cause, then press Reset';
+ELSE
+    GVL_Hmi.sState := 'Stopped: check E-stop, Stop button, Auto and scene';
+END_CASE
+
+CASE MAIN.fbStation.eSorterState OF
+    E_SorterState.Loading:     GVL_Hmi.sTurntable := 'Loading';
+    E_SorterState.Turning:     GVL_Hmi.sTurntable := 'Turning';
+    E_SorterState.WaitLane:    GVL_Hmi.sTurntable := 'Waiting for a free lane';
+    E_SorterState.Discharging: GVL_Hmi.sTurntable := 'Discharging';
+    E_SorterState.Returning:   GVL_Hmi.sTurntable := 'Returning';
+ELSE
+    GVL_Hmi.sTurntable := 'Waiting for a package';
+END_CASE
+
+// First alarm since the last reset. The numbers are those of E_Alarm.
+CASE MAIN.fbStation.nFirstOut OF
+    0:  GVL_Hmi.sAlarm := 'No alarm';
+    1:  GVL_Hmi.sAlarm := '1: Emergency stop pressed';
+    2:  GVL_Hmi.sAlarm := '2: Package did not load onto the turntable';
+    3:  GVL_Hmi.sAlarm := '3: Turntable did not reach the unload position';
+    4:  GVL_Hmi.sAlarm := '4: Package did not leave the turntable';
+    5:  GVL_Hmi.sAlarm := '5: Turntable did not return';
+    6:  GVL_Hmi.sAlarm := '6: Package buffer is full';
+    7:  GVL_Hmi.sAlarm := '7: Package at the turntable was never measured';
+    8:  GVL_Hmi.sAlarm := '8: Measured package did not arrive';
+    9:  GVL_Hmi.sAlarm := '9: Right lane is jammed';
+    10: GVL_Hmi.sAlarm := '10: Left lane is jammed';
+    11: GVL_Hmi.sAlarm := '11: Unexpected package on a lane';
+    12: GVL_Hmi.sAlarm := '12: Factory I/O scene is not running';
+ELSE
+    GVL_Hmi.sAlarm := 'Unknown alarm';
+END_CASE
+
+// Ring buffer, oldest record first: number and height
+FOR i := 0 TO 5 DO
+    IF i < MAIN.fbStation.nTransitCount THEN
+        GVL_Hmi.aNextPackages[i] := UDINT_TO_STRING(MAIN.fbStation.aTransitView[i].nId);
+        IF MAIN.fbStation.aTransitView[i].eHeight = E_PackageHeight.High THEN
+            GVL_Hmi.aNextPackages[i] := CONCAT(GVL_Hmi.aNextPackages[i], ' High');
+        ELSE
+            GVL_Hmi.aNextPackages[i] := CONCAT(GVL_Hmi.aNextPackages[i], ' Low');
+        END_IF
+    ELSE
+        GVL_Hmi.aNextPackages[i] := '-';
+    END_IF
+END_FOR]]></ST>
+    </Implementation>
+  </POU>
+</TcPlcObject>

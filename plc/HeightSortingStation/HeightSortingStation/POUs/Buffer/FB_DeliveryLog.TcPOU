@@ -1,0 +1,37 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4024.16">
+  <POU Name="FB_DeliveryLog" Id="{cba3d697-7560-5a08-8197-49692a342134}" SpecialFunc="None">
+    <Declaration><![CDATA[// Keeps the last deliveries for the SCADA. This ring buffer DOES overwrite its
+// oldest line: it is a log, not package tracking. The sequence number lets the
+// SCADA see which lines are new, so a short connection loss leaves no gap.
+FUNCTION_BLOCK FB_DeliveryLog
+VAR_OUTPUT
+    aEntries : ARRAY[0..GVL_Param.cDeliveryLogSize - 1] OF ST_Delivery;
+    nTotal   : UDINT;
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[]]></ST>
+    </Implementation>
+    <Method Name="Append" Id="{72a05aba-ed12-50e1-a208-46b177397a2a}">
+      <Declaration><![CDATA[METHOD PUBLIC Append
+VAR_INPUT
+    stPackage : ST_Package;
+    nCycleMs  : UDINT;
+END_VAR
+VAR
+    nSlot : UINT;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[nSlot := UDINT_TO_UINT(nTotal MOD GVL_Param.cDeliveryLogSize);
+nTotal := nTotal + 1;
+
+aEntries[nSlot].nSequence := nTotal;
+aEntries[nSlot].nPackageId := stPackage.nId;
+aEntries[nSlot].eHeight := stPackage.eHeight;
+aEntries[nSlot].nCycleMs := nCycleMs;]]></ST>
+      </Implementation>
+    </Method>
+  </POU>
+</TcPlcObject>

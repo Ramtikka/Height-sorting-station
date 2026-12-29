@@ -1,0 +1,1915 @@
+{
+ "tags": [
+  {
+   "name": "_types_",
+   "tagType": "Folder",
+   "tags": [
+    {
+     "name": "HeightSortingStation",
+     "tagType": "UdtType",
+     "documentation": "Sorting by Height (Advanced): TwinCAT PLC, read over Modbus TCP",
+     "parameters": {
+      "Device": {
+       "dataType": "String",
+       "value": "PLC"
+      },
+      "Offset": {
+       "dataType": "Integer",
+       "value": 32768
+      },
+      "BufferWarning": {
+       "dataType": "Integer",
+       "value": 10
+      }
+     },
+     "tags": [
+      {
+       "name": "PLC",
+       "tagType": "Folder",
+       "tags": [
+        {
+         "name": "Heartbeat",
+         "tagType": "AtomicTag",
+         "dataType": "Int4",
+         "documentation": "Counts up in every PLC cycle",
+         "valueSource": "opc",
+         "opcServer": "Ignition OPC UA Server",
+         "opcItemPath": {
+          "bindType": "parameter",
+          "binding": "ns=1;s=[{Device}]IRUS{Offset+11}"
+         }
+        },
+        {
+         "name": "State",
+         "tagType": "AtomicTag",
+         "dataType": "Int4",
+         "documentation": "0 stopped, 1 ready, 2 running, 3 alarm",
+         "valueSource": "opc",
+         "opcServer": "Ignition OPC UA Server",
+         "opcItemPath": {
+          "bindType": "parameter",
+          "binding": "ns=1;s=[{Device}]IRUS{Offset+12}"
+         },
+         "historyEnabled": true,
+         "historyProvider": "History",
+         "historicalDeadbandStyle": "Discrete",
+         "sampleMode": "OnChange",
+         "historyMaxAge": 1,
+         "historyMaxAgeUnits": "MIN"
+        },
+        {
+         "name": "AlarmWord",
+         "tagType": "AtomicTag",
+         "dataType": "Int4",
+         "documentation": "Alarm n is bit n-1",
+         "valueSource": "opc",
+         "opcServer": "Ignition OPC UA Server",
+         "opcItemPath": {
+          "bindType": "parameter",
+          "binding": "ns=1;s=[{Device}]IRUS{Offset+13}"
+         }
+        },
+        {
+         "name": "FirstAlarm",
+         "tagType": "AtomicTag",
+         "dataType": "Int4",
+         "documentation": "Number of the alarm that came first",
+         "valueSource": "opc",
+         "opcServer": "Ignition OPC UA Server",
+         "opcItemPath": {
+          "bindType": "parameter",
+          "binding": "ns=1;s=[{Device}]IRUS{Offset+14}"
+         }
+        },
+        {
+         "name": "SorterStep",
+         "tagType": "AtomicTag",
+         "dataType": "Int4",
+         "documentation": "0 idle, 10 loading, 20 turning, 25 waiting for lane, 30 discharging, 40 returning",
+         "valueSource": "opc",
+         "opcServer": "Ignition OPC UA Server",
+         "opcItemPath": {
+          "bindType": "parameter",
+          "binding": "ns=1;s=[{Device}]IRUS{Offset+15}"
+         }
+        },
+        {
+         "name": "ActiveHeight",
+         "tagType": "AtomicTag",
+         "dataType": "Int4",
+         "documentation": "Package on the turntable: 0 none, 1 low, 2 high",
+         "valueSource": "opc",
+         "opcServer": "Ignition OPC UA Server",
+         "opcItemPath": {
+          "bindType": "parameter",
+          "binding": "ns=1;s=[{Device}]IRUS{Offset+16}"
+         }
+        },
+        {
+         "name": "Measured",
+         "tagType": "AtomicTag",
+         "dataType": "Int8",
+         "documentation": "Packages measured",
+         "valueSource": "opc",
+         "opcServer": "Ignition OPC UA Server",
+         "opcItemPath": {
+          "bindType": "parameter",
+          "binding": "ns=1;s=[{Device}]IRUI{Offset+17}"
+         },
+         "historyEnabled": true,
+         "historyProvider": "History",
+         "historicalDeadbandStyle": "Discrete",
+         "sampleMode": "OnChange",
+         "historyMaxAge": 1,
+         "historyMaxAgeUnits": "MIN"
+        },
+        {
+         "name": "DeliveredHigh",
+         "tagType": "AtomicTag",
+         "dataType": "Int8",
+         "documentation": "High packages delivered",
+         "valueSource": "opc",
+         "opcServer": "Ignition OPC UA Server",
+         "opcItemPath": {
+          "bindType": "parameter",
+          "binding": "ns=1;s=[{Device}]IRUI{Offset+19}"
+         },
+         "historyEnabled": true,
+         "historyProvider": "History",
+         "historicalDeadbandStyle": "Discrete",
+         "sampleMode": "OnChange",
+         "historyMaxAge": 1,
+         "historyMaxAgeUnits": "MIN"
+        },
+        {
+         "name": "DeliveredLow",
+         "tagType": "AtomicTag",
+         "dataType": "Int8",
+         "documentation": "Low packages delivered",
+         "valueSource": "opc",
+         "opcServer": "Ignition OPC UA Server",
+         "opcItemPath": {
+          "bindType": "parameter",
+          "binding": "ns=1;s=[{Device}]IRUI{Offset+21}"
+         },
+         "historyEnabled": true,
+         "historyProvider": "History",
+         "historicalDeadbandStyle": "Discrete",
+         "sampleMode": "OnChange",
+         "historyMaxAge": 1,
+         "historyMaxAgeUnits": "MIN"
+        },
+        {
+         "name": "Discarded",
+         "tagType": "AtomicTag",
+         "dataType": "Int8",
+         "documentation": "Packages removed by Clear tracking",
+         "valueSource": "opc",
+         "opcServer": "Ignition OPC UA Server",
+         "opcItemPath": {
+          "bindType": "parameter",
+          "binding": "ns=1;s=[{Device}]IRUI{Offset+23}"
+         },
+         "historyEnabled": true,
+         "historyProvider": "History",
+         "historicalDeadbandStyle": "Discrete",
+         "sampleMode": "OnChange",
+         "historyMaxAge": 1,
+         "historyMaxAgeUnits": "MIN"
+        },
+        {
+         "name": "InTransit",
+         "tagType": "AtomicTag",
+         "dataType": "Int4",
+         "documentation": "Records in the ring buffer",
+         "valueSource": "opc",
+         "opcServer": "Ignition OPC UA Server",
+         "opcItemPath": {
+          "bindType": "parameter",
+          "binding": "ns=1;s=[{Device}]IRUS{Offset+25}"
+         },
+         "historyEnabled": true,
+         "historyProvider": "History",
+         "historicalDeadbandStyle": "Discrete",
+         "sampleMode": "OnChange",
+         "historyMaxAge": 1,
+         "historyMaxAgeUnits": "MIN"
+        },
+        {
+         "name": "RightCount",
+         "tagType": "AtomicTag",
+         "dataType": "Int4",
+         "documentation": "Records on the right lane",
+         "valueSource": "opc",
+         "opcServer": "Ignition OPC UA Server",
+         "opcItemPath": {
+          "bindType": "parameter",
+          "binding": "ns=1;s=[{Device}]IRUS{Offset+26}"
+         }
+        },
+        {
+         "name": "LeftCount",
+         "tagType": "AtomicTag",
+         "dataType": "Int4",
+         "documentation": "Records on the left lane",
+         "valueSource": "opc",
+         "opcServer": "Ignition OPC UA Server",
+         "opcItemPath": {
+          "bindType": "parameter",
+          "binding": "ns=1;s=[{Device}]IRUS{Offset+27}"
+         }
+        },
+        {
+         "name": "HighWater",
+         "tagType": "AtomicTag",
+         "dataType": "Int4",
+         "documentation": "Highest fill level of the ring buffer",
+         "valueSource": "opc",
+         "opcServer": "Ignition OPC UA Server",
+         "opcItemPath": {
+          "bindType": "parameter",
+          "binding": "ns=1;s=[{Device}]IRUS{Offset+28}"
+         }
+        },
+        {
+         "name": "SensorWord",
+         "tagType": "AtomicTag",
+         "dataType": "Int4",
+         "documentation": "Scene sensors 0 to 15 as bits",
+         "valueSource": "opc",
+         "opcServer": "Ignition OPC UA Server",
+         "opcItemPath": {
+          "bindType": "parameter",
+          "binding": "ns=1;s=[{Device}]IRUS{Offset+29}"
+         }
+        },
+        {
+         "name": "SceneWord",
+         "tagType": "AtomicTag",
+         "dataType": "Int4",
+         "documentation": "Bit 0: the scene is running",
+         "valueSource": "opc",
+         "opcServer": "Ignition OPC UA Server",
+         "opcItemPath": {
+          "bindType": "parameter",
+          "binding": "ns=1;s=[{Device}]IRUS{Offset+30}"
+         }
+        },
+        {
+         "name": "ActuatorWord",
+         "tagType": "AtomicTag",
+         "dataType": "Int4",
+         "documentation": "Scene actuators 0 to 12 as bits",
+         "valueSource": "opc",
+         "opcServer": "Ignition OPC UA Server",
+         "opcItemPath": {
+          "bindType": "parameter",
+          "binding": "ns=1;s=[{Device}]IRUS{Offset+31}"
+         }
+        },
+        {
+         "name": "ActiveId",
+         "tagType": "AtomicTag",
+         "dataType": "Int8",
+         "documentation": "Number of the package on the turntable",
+         "valueSource": "opc",
+         "opcServer": "Ignition OPC UA Server",
+         "opcItemPath": {
+          "bindType": "parameter",
+          "binding": "ns=1;s=[{Device}]IRUI{Offset+32}"
+         }
+        },
+        {
+         "name": "BufferSize",
+         "tagType": "AtomicTag",
+         "dataType": "Int4",
+         "documentation": "Size of the ring buffer",
+         "valueSource": "opc",
+         "opcServer": "Ignition OPC UA Server",
+         "opcItemPath": {
+          "bindType": "parameter",
+          "binding": "ns=1;s=[{Device}]IRUS{Offset+34}"
+         }
+        },
+        {
+         "name": "Buffer",
+         "tagType": "Folder",
+         "tags": [
+          {
+           "name": "00",
+           "tagType": "Folder",
+           "tags": [
+            {
+             "name": "Id",
+             "tagType": "AtomicTag",
+             "dataType": "Int4",
+             "documentation": "Low 16 bits of the package number",
+             "valueSource": "opc",
+             "opcServer": "Ignition OPC UA Server",
+             "opcItemPath": {
+              "bindType": "parameter",
+              "binding": "ns=1;s=[{Device}]IRUS{Offset+41}"
+             }
+            },
+            {
+             "name": "Height",
+             "tagType": "AtomicTag",
+             "dataType": "Int4",
+             "documentation": "1 low, 2 high",
+             "valueSource": "opc",
+             "opcServer": "Ignition OPC UA Server",
+             "opcItemPath": {
+              "bindType": "parameter",
+              "binding": "ns=1;s=[{Device}]IRUS{Offset+42}"
+             }
+            }
+           ]
+          },
+          {
+           "name": "01",
+           "tagType": "Folder",
+           "tags": [
+            {
+             "name": "Id",
+             "tagType": "AtomicTag",
+             "dataType": "Int4",
+             "documentation": "Low 16 bits of the package number",
+             "valueSource": "opc",
+             "opcServer": "Ignition OPC UA Server",
+             "opcItemPath": {
+              "bindType": "parameter",
+              "binding": "ns=1;s=[{Device}]IRUS{Offset+43}"
+             }
+            },
+            {
+             "name": "Height",
+             "tagType": "AtomicTag",
+             "dataType": "Int4",
+             "documentation": "1 low, 2 high",
+             "valueSource": "opc",
+             "opcServer": "Ignition OPC UA Server",
+             "opcItemPath": {
+              "bindType": "parameter",
+              "binding": "ns=1;s=[{Device}]IRUS{Offset+44}"
+             }
+            }
+           ]
+          },
+          {
+           "name": "02",
+           "tagType": "Folder",
+           "tags": [
+            {
+             "name": "Id",
+             "tagType": "AtomicTag",
+             "dataType": "Int4",
+             "documentation": "Low 16 bits of the package number",
+             "valueSource": "opc",
+             "opcServer": "Ignition OPC UA Server",
+             "opcItemPath": {
+              "bindType": "parameter",
+              "binding": "ns=1;s=[{Device}]IRUS{Offset+45}"
+             }
+            },
+            {
+             "name": "Height",
+             "tagType": "AtomicTag",
+             "dataType": "Int4",
+             "documentation": "1 low, 2 high",
+             "valueSource": "opc",
+             "opcServer": "Ignition OPC UA Server",
+             "opcItemPath": {
+              "bindType": "parameter",
+              "binding": "ns=1;s=[{Device}]IRUS{Offset+46}"
+             }
+            }
+           ]
+          },
+          {
+           "name": "03",
+           "tagType": "Folder",
+           "tags": [
+            {
+             "name": "Id",
+             "tagType": "AtomicTag",
+             "dataType": "Int4",
+             "documentation": "Low 16 bits of the package number",
+             "valueSource": "opc",
+             "opcServer": "Ignition OPC UA Server",
+             "opcItemPath": {
+              "bindType": "parameter",
+              "binding": "ns=1;s=[{Device}]IRUS{Offset+47}"
+             }
+            },
+            {
+             "name": "Height",
+             "tagType": "AtomicTag",
+             "dataType": "Int4",
+             "documentation": "1 low, 2 high",
+             "valueSource": "opc",
+             "opcServer": "Ignition OPC UA Server",
+             "opcItemPath": {
+              "bindType": "parameter",
+              "binding": "ns=1;s=[{Device}]IRUS{Offset+48}"
+             }
+            }
+           ]
+          },
+          {
+           "name": "04",
+           "tagType": "Folder",
+           "tags": [
+            {
+             "name": "Id",
+             "tagType": "AtomicTag",
+             "dataType": "Int4",
+             "documentation": "Low 16 bits of the package number",
+             "valueSource": "opc",
+             "opcServer": "Ignition OPC UA Server",
+             "opcItemPath": {
+              "bindType": "parameter",
+              "binding": "ns=1;s=[{Device}]IRUS{Offset+49}"
+             }
+            },
+            {
+             "name": "Height",
+             "tagType": "AtomicTag",
+             "dataType": "Int4",
+             "documentation": "1 low, 2 high",
+             "valueSource": "opc",
+             "opcServer": "Ignition OPC UA Server",
+             "opcItemPath": {
+              "bindType": "parameter",
+              "binding": "ns=1;s=[{Device}]IRUS{Offset+50}"
+             }
+            }
+           ]
+          },
+          {
+           "name": "05",
+           "tagType": "Folder",
+           "tags": [
+            {
+             "name": "Id",
+             "tagType": "AtomicTag",
+             "dataType": "Int4",
+             "documentation": "Low 16 bits of the package number",
+             "valueSource": "opc",
+             "opcServer": "Ignition OPC UA Server",
+             "opcItemPath": {
+              "bindType": "parameter",
+              "binding": "ns=1;s=[{Device}]IRUS{Offset+51}"
+             }
+            },
+            {
+             "name": "Height",
+             "tagType": "AtomicTag",
+             "dataType": "Int4",
+             "documentation": "1 low, 2 high",
+             "valueSource": "opc",
+             "opcServer": "Ignition OPC UA Server",
+             "opcItemPath": {
+              "bindType": "parameter",
+              "binding": "ns=1;s=[{Device}]IRUS{Offset+52}"
+             }
+            }
+           ]
+          },
+          {
+           "name": "06",
+           "tagType": "Folder",
+           "tags": [
+            {
+             "name": "Id",
+             "tagType": "AtomicTag",
+             "dataType": "Int4",
+             "documentation": "Low 16 bits of the package number",
+             "valueSource": "opc",
+             "opcServer": "Ignition OPC UA Server",
+             "opcItemPath": {
+              "bindType": "parameter",
+              "binding": "ns=1;s=[{Device}]IRUS{Offset+53}"
+             }
+            },
+            {
+             "name": "Height",
+             "tagType": "AtomicTag",
+             "dataType": "Int4",
+             "documentation": "1 low, 2 high",
+             "valueSource": "opc",
+             "opcServer": "Ignition OPC UA Server",
+             "opcItemPath": {
+              "bindType": "parameter",
+              "binding": "ns=1;s=[{Device}]IRUS{Offset+54}"
+             }
+            }
+           ]
+          },
+          {
+           "name": "07",
+           "tagType": "Folder",
+           "tags": [
+            {
+             "name": "Id",
+             "tagType": "AtomicTag",
+             "dataType": "Int4",
+             "documentation": "Low 16 bits of the package number",
+             "valueSource": "opc",
+             "opcServer": "Ignition OPC UA Server",
+             "opcItemPath": {
+              "bindType": "parameter",
+              "binding": "ns=1;s=[{Device}]IRUS{Offset+55}"
+             }
+            },
+            {
+             "name": "Height",
+             "tagType": "AtomicTag",
+             "dataType": "Int4",
+             "documentation": "1 low, 2 high",
+             "valueSource": "opc",
+             "opcServer": "Ignition OPC UA Server",
+             "opcItemPath": {
+              "bindType": "parameter",
+              "binding": "ns=1;s=[{Device}]IRUS{Offset+56}"
+             }
+            }
+           ]
+          },
+          {
+           "name": "08",
+           "tagType": "Folder",
+           "tags": [
+            {
+             "name": "Id",
+             "tagType": "AtomicTag",
+             "dataType": "Int4",
+             "documentation": "Low 16 bits of the package number",
+             "valueSource": "opc",
+             "opcServer": "Ignition OPC UA Server",
+             "opcItemPath": {
+              "bindType": "parameter",
+              "binding": "ns=1;s=[{Device}]IRUS{Offset+57}"
+             }
+            },
+            {
+             "name": "Height",
+             "tagType": "AtomicTag",
+             "dataType": "Int4",
+             "documentation": "1 low, 2 high",
+             "valueSource": "opc",
+             "opcServer": "Ignition OPC UA Server",
+             "opcItemPath": {
+              "bindType": "parameter",
+              "binding": "ns=1;s=[{Device}]IRUS{Offset+58}"
+             }
+            }
+           ]
+          },
+          {
+           "name": "09",
+           "tagType": "Folder",
+           "tags": [
+            {
+             "name": "Id",
+             "tagType": "AtomicTag",
+             "dataType": "Int4",
+             "documentation": "Low 16 bits of the package number",
+             "valueSource": "opc",
+             "opcServer": "Ignition OPC UA Server",
+             "opcItemPath": {
+              "bindType": "parameter",
+              "binding": "ns=1;s=[{Device}]IRUS{Offset+59}"
+             }
+            },
+            {
+             "name": "Height",
+             "tagType": "AtomicTag",
+             "dataType": "Int4",
+             "documentation": "1 low, 2 high",
+             "valueSource": "opc",
+             "opcServer": "Ignition OPC UA Server",
+             "opcItemPath": {
+              "bindType": "parameter",
+              "binding": "ns=1;s=[{Device}]IRUS{Offset+60}"
+             }
+            }
+           ]
+          },
+          {
+           "name": "10",
+           "tagType": "Folder",
+           "tags": [
+            {
+             "name": "Id",
+             "tagType": "AtomicTag",
+             "dataType": "Int4",
+             "documentation": "Low 16 bits of the package number",
+             "valueSource": "opc",
+             "opcServer": "Ignition OPC UA Server",
+             "opcItemPath": {
+              "bindType": "parameter",
+              "binding": "ns=1;s=[{Device}]IRUS{Offset+61}"
+             }
+            },
+            {
+             "name": "Height",
+             "tagType": "AtomicTag",
+             "dataType": "Int4",
+             "documentation": "1 low, 2 high",
+             "valueSource": "opc",
+             "opcServer": "Ignition OPC UA Server",
+             "opcItemPath": {
+              "bindType": "parameter",
+              "binding": "ns=1;s=[{Device}]IRUS{Offset+62}"
+             }
+            }
+           ]
+          },
+          {
+           "name": "11",
+           "tagType": "Folder",
+           "tags": [
+            {
+             "name": "Id",
+             "tagType": "AtomicTag",
+             "dataType": "Int4",
+             "documentation": "Low 16 bits of the package number",
+             "valueSource": "opc",
+             "opcServer": "Ignition OPC UA Server",
+             "opcItemPath": {
+              "bindType": "parameter",
+              "binding": "ns=1;s=[{Device}]IRUS{Offset+63}"
+             }
+            },
+            {
+             "name": "Height",
+             "tagType": "AtomicTag",
+             "dataType": "Int4",
+             "documentation": "1 low, 2 high",
+             "valueSource": "opc",
+             "opcServer": "Ignition OPC UA Server",
+             "opcItemPath": {
+              "bindType": "parameter",
+              "binding": "ns=1;s=[{Device}]IRUS{Offset+64}"
+             }
+            }
+           ]
+          },
+          {
+           "name": "12",
+           "tagType": "Folder",
+           "tags": [
+            {
+             "name": "Id",
+             "tagType": "AtomicTag",
+             "dataType": "Int4",
+             "documentation": "Low 16 bits of the package number",
+             "valueSource": "opc",
+             "opcServer": "Ignition OPC UA Server",
+             "opcItemPath": {
+              "bindType": "parameter",
+              "binding": "ns=1;s=[{Device}]IRUS{Offset+65}"
+             }
+            },
+            {
+             "name": "Height",
+             "tagType": "AtomicTag",
+             "dataType": "Int4",
+             "documentation": "1 low, 2 high",
+             "valueSource": "opc",
+             "opcServer": "Ignition OPC UA Server",
+             "opcItemPath": {
+              "bindType": "parameter",
+              "binding": "ns=1;s=[{Device}]IRUS{Offset+66}"
+             }
+            }
+           ]
+          },
+          {
+           "name": "13",
+           "tagType": "Folder",
+           "tags": [
+            {
+             "name": "Id",
+             "tagType": "AtomicTag",
+             "dataType": "Int4",
+             "documentation": "Low 16 bits of the package number",
+             "valueSource": "opc",
+             "opcServer": "Ignition OPC UA Server",
+             "opcItemPath": {
+              "bindType": "parameter",
+              "binding": "ns=1;s=[{Device}]IRUS{Offset+67}"
+             }
+            },
+            {
+             "name": "Height",
+             "tagType": "AtomicTag",
+             "dataType": "Int4",
+             "documentation": "1 low, 2 high",
+             "valueSource": "opc",
+             "opcServer": "Ignition OPC UA Server",
+             "opcItemPath": {
+              "bindType": "parameter",
+              "binding": "ns=1;s=[{Device}]IRUS{Offset+68}"
+             }
+            }
+           ]
+          },
+          {
+           "name": "14",
+           "tagType": "Folder",
+           "tags": [
+            {
+             "name": "Id",
+             "tagType": "AtomicTag",
+             "dataType": "Int4",
+             "documentation": "Low 16 bits of the package number",
+             "valueSource": "opc",
+             "opcServer": "Ignition OPC UA Server",
+             "opcItemPath": {
+              "bindType": "parameter",
+              "binding": "ns=1;s=[{Device}]IRUS{Offset+69}"
+             }
+            },
+            {
+             "name": "Height",
+             "tagType": "AtomicTag",
+             "dataType": "Int4",
+             "documentation": "1 low, 2 high",
+             "valueSource": "opc",
+             "opcServer": "Ignition OPC UA Server",
+             "opcItemPath": {
+              "bindType": "parameter",
+              "binding": "ns=1;s=[{Device}]IRUS{Offset+70}"
+             }
+            }
+           ]
+          },
+          {
+           "name": "15",
+           "tagType": "Folder",
+           "tags": [
+            {
+             "name": "Id",
+             "tagType": "AtomicTag",
+             "dataType": "Int4",
+             "documentation": "Low 16 bits of the package number",
+             "valueSource": "opc",
+             "opcServer": "Ignition OPC UA Server",
+             "opcItemPath": {
+              "bindType": "parameter",
+              "binding": "ns=1;s=[{Device}]IRUS{Offset+71}"
+             }
+            },
+            {
+             "name": "Height",
+             "tagType": "AtomicTag",
+             "dataType": "Int4",
+             "documentation": "1 low, 2 high",
+             "valueSource": "opc",
+             "opcServer": "Ignition OPC UA Server",
+             "opcItemPath": {
+              "bindType": "parameter",
+              "binding": "ns=1;s=[{Device}]IRUS{Offset+72}"
+             }
+            }
+           ]
+          }
+         ]
+        },
+        {
+         "name": "Log",
+         "tagType": "Folder",
+         "tags": [
+          {
+           "name": "0",
+           "tagType": "Folder",
+           "tags": [
+            {
+             "name": "Seq",
+             "tagType": "AtomicTag",
+             "dataType": "Int4",
+             "documentation": "Delivery number",
+             "valueSource": "opc",
+             "opcServer": "Ignition OPC UA Server",
+             "opcItemPath": {
+              "bindType": "parameter",
+              "binding": "ns=1;s=[{Device}]IRUS{Offset+81}"
+             }
+            },
+            {
+             "name": "Id",
+             "tagType": "AtomicTag",
+             "dataType": "Int4",
+             "documentation": "Package number",
+             "valueSource": "opc",
+             "opcServer": "Ignition OPC UA Server",
+             "opcItemPath": {
+              "bindType": "parameter",
+              "binding": "ns=1;s=[{Device}]IRUS{Offset+82}"
+             }
+            },
+            {
+             "name": "Height",
+             "tagType": "AtomicTag",
+             "dataType": "Int4",
+             "documentation": "1 low, 2 high",
+             "valueSource": "opc",
+             "opcServer": "Ignition OPC UA Server",
+             "opcItemPath": {
+              "bindType": "parameter",
+              "binding": "ns=1;s=[{Device}]IRUS{Offset+83}"
+             }
+            },
+            {
+             "name": "Cycle",
+             "tagType": "AtomicTag",
+             "dataType": "Int4",
+             "documentation": "Cycle time in 0.1 s",
+             "valueSource": "opc",
+             "opcServer": "Ignition OPC UA Server",
+             "opcItemPath": {
+              "bindType": "parameter",
+              "binding": "ns=1;s=[{Device}]IRUS{Offset+84}"
+             }
+            }
+           ]
+          },
+          {
+           "name": "1",
+           "tagType": "Folder",
+           "tags": [
+            {
+             "name": "Seq",
+             "tagType": "AtomicTag",
+             "dataType": "Int4",
+             "documentation": "Delivery number",
+             "valueSource": "opc",
+             "opcServer": "Ignition OPC UA Server",
+             "opcItemPath": {
+              "bindType": "parameter",
+              "binding": "ns=1;s=[{Device}]IRUS{Offset+85}"
+             }
+            },
+            {
+             "name": "Id",
+             "tagType": "AtomicTag",
+             "dataType": "Int4",
+             "documentation": "Package number",
+             "valueSource": "opc",
+             "opcServer": "Ignition OPC UA Server",
+             "opcItemPath": {
+              "bindType": "parameter",
+              "binding": "ns=1;s=[{Device}]IRUS{Offset+86}"
+             }
+            },
+            {
+             "name": "Height",
+             "tagType": "AtomicTag",
+             "dataType": "Int4",
+             "documentation": "1 low, 2 high",
+             "valueSource": "opc",
+             "opcServer": "Ignition OPC UA Server",
+             "opcItemPath": {
+              "bindType": "parameter",
+              "binding": "ns=1;s=[{Device}]IRUS{Offset+87}"
+             }
+            },
+            {
+             "name": "Cycle",
+             "tagType": "AtomicTag",
+             "dataType": "Int4",
+             "documentation": "Cycle time in 0.1 s",
+             "valueSource": "opc",
+             "opcServer": "Ignition OPC UA Server",
+             "opcItemPath": {
+              "bindType": "parameter",
+              "binding": "ns=1;s=[{Device}]IRUS{Offset+88}"
+             }
+            }
+           ]
+          },
+          {
+           "name": "2",
+           "tagType": "Folder",
+           "tags": [
+            {
+             "name": "Seq",
+             "tagType": "AtomicTag",
+             "dataType": "Int4",
+             "documentation": "Delivery number",
+             "valueSource": "opc",
+             "opcServer": "Ignition OPC UA Server",
+             "opcItemPath": {
+              "bindType": "parameter",
+              "binding": "ns=1;s=[{Device}]IRUS{Offset+89}"
+             }
+            },
+            {
+             "name": "Id",
+             "tagType": "AtomicTag",
+             "dataType": "Int4",
+             "documentation": "Package number",
+             "valueSource": "opc",
+             "opcServer": "Ignition OPC UA Server",
+             "opcItemPath": {
+              "bindType": "parameter",
+              "binding": "ns=1;s=[{Device}]IRUS{Offset+90}"
+             }
+            },
+            {
+             "name": "Height",
+             "tagType": "AtomicTag",
+             "dataType": "Int4",
+             "documentation": "1 low, 2 high",
+             "valueSource": "opc",
+             "opcServer": "Ignition OPC UA Server",
+             "opcItemPath": {
+              "bindType": "parameter",
+              "binding": "ns=1;s=[{Device}]IRUS{Offset+91}"
+             }
+            },
+            {
+             "name": "Cycle",
+             "tagType": "AtomicTag",
+             "dataType": "Int4",
+             "documentation": "Cycle time in 0.1 s",
+             "valueSource": "opc",
+             "opcServer": "Ignition OPC UA Server",
+             "opcItemPath": {
+              "bindType": "parameter",
+              "binding": "ns=1;s=[{Device}]IRUS{Offset+92}"
+             }
+            }
+           ]
+          },
+          {
+           "name": "3",
+           "tagType": "Folder",
+           "tags": [
+            {
+             "name": "Seq",
+             "tagType": "AtomicTag",
+             "dataType": "Int4",
+             "documentation": "Delivery number",
+             "valueSource": "opc",
+             "opcServer": "Ignition OPC UA Server",
+             "opcItemPath": {
+              "bindType": "parameter",
+              "binding": "ns=1;s=[{Device}]IRUS{Offset+93}"
+             }
+            },
+            {
+             "name": "Id",
+             "tagType": "AtomicTag",
+             "dataType": "Int4",
+             "documentation": "Package number",
+             "valueSource": "opc",
+             "opcServer": "Ignition OPC UA Server",
+             "opcItemPath": {
+              "bindType": "parameter",
+              "binding": "ns=1;s=[{Device}]IRUS{Offset+94}"
+             }
+            },
+            {
+             "name": "Height",
+             "tagType": "AtomicTag",
+             "dataType": "Int4",
+             "documentation": "1 low, 2 high",
+             "valueSource": "opc",
+             "opcServer": "Ignition OPC UA Server",
+             "opcItemPath": {
+              "bindType": "parameter",
+              "binding": "ns=1;s=[{Device}]IRUS{Offset+95}"
+             }
+            },
+            {
+             "name": "Cycle",
+             "tagType": "AtomicTag",
+             "dataType": "Int4",
+             "documentation": "Cycle time in 0.1 s",
+             "valueSource": "opc",
+             "opcServer": "Ignition OPC UA Server",
+             "opcItemPath": {
+              "bindType": "parameter",
+              "binding": "ns=1;s=[{Device}]IRUS{Offset+96}"
+             }
+            }
+           ]
+          },
+          {
+           "name": "4",
+           "tagType": "Folder",
+           "tags": [
+            {
+             "name": "Seq",
+             "tagType": "AtomicTag",
+             "dataType": "Int4",
+             "documentation": "Delivery number",
+             "valueSource": "opc",
+             "opcServer": "Ignition OPC UA Server",
+             "opcItemPath": {
+              "bindType": "parameter",
+              "binding": "ns=1;s=[{Device}]IRUS{Offset+97}"
+             }
+            },
+            {
+             "name": "Id",
+             "tagType": "AtomicTag",
+             "dataType": "Int4",
+             "documentation": "Package number",
+             "valueSource": "opc",
+             "opcServer": "Ignition OPC UA Server",
+             "opcItemPath": {
+              "bindType": "parameter",
+              "binding": "ns=1;s=[{Device}]IRUS{Offset+98}"
+             }
+            },
+            {
+             "name": "Height",
+             "tagType": "AtomicTag",
+             "dataType": "Int4",
+             "documentation": "1 low, 2 high",
+             "valueSource": "opc",
+             "opcServer": "Ignition OPC UA Server",
+             "opcItemPath": {
+              "bindType": "parameter",
+              "binding": "ns=1;s=[{Device}]IRUS{Offset+99}"
+             }
+            },
+            {
+             "name": "Cycle",
+             "tagType": "AtomicTag",
+             "dataType": "Int4",
+             "documentation": "Cycle time in 0.1 s",
+             "valueSource": "opc",
+             "opcServer": "Ignition OPC UA Server",
+             "opcItemPath": {
+              "bindType": "parameter",
+              "binding": "ns=1;s=[{Device}]IRUS{Offset+100}"
+             }
+            }
+           ]
+          },
+          {
+           "name": "5",
+           "tagType": "Folder",
+           "tags": [
+            {
+             "name": "Seq",
+             "tagType": "AtomicTag",
+             "dataType": "Int4",
+             "documentation": "Delivery number",
+             "valueSource": "opc",
+             "opcServer": "Ignition OPC UA Server",
+             "opcItemPath": {
+              "bindType": "parameter",
+              "binding": "ns=1;s=[{Device}]IRUS{Offset+101}"
+             }
+            },
+            {
+             "name": "Id",
+             "tagType": "AtomicTag",
+             "dataType": "Int4",
+             "documentation": "Package number",
+             "valueSource": "opc",
+             "opcServer": "Ignition OPC UA Server",
+             "opcItemPath": {
+              "bindType": "parameter",
+              "binding": "ns=1;s=[{Device}]IRUS{Offset+102}"
+             }
+            },
+            {
+             "name": "Height",
+             "tagType": "AtomicTag",
+             "dataType": "Int4",
+             "documentation": "1 low, 2 high",
+             "valueSource": "opc",
+             "opcServer": "Ignition OPC UA Server",
+             "opcItemPath": {
+              "bindType": "parameter",
+              "binding": "ns=1;s=[{Device}]IRUS{Offset+103}"
+             }
+            },
+            {
+             "name": "Cycle",
+             "tagType": "AtomicTag",
+             "dataType": "Int4",
+             "documentation": "Cycle time in 0.1 s",
+             "valueSource": "opc",
+             "opcServer": "Ignition OPC UA Server",
+             "opcItemPath": {
+              "bindType": "parameter",
+              "binding": "ns=1;s=[{Device}]IRUS{Offset+104}"
+             }
+            }
+           ]
+          },
+          {
+           "name": "6",
+           "tagType": "Folder",
+           "tags": [
+            {
+             "name": "Seq",
+             "tagType": "AtomicTag",
+             "dataType": "Int4",
+             "documentation": "Delivery number",
+             "valueSource": "opc",
+             "opcServer": "Ignition OPC UA Server",
+             "opcItemPath": {
+              "bindType": "parameter",
+              "binding": "ns=1;s=[{Device}]IRUS{Offset+105}"
+             }
+            },
+            {
+             "name": "Id",
+             "tagType": "AtomicTag",
+             "dataType": "Int4",
+             "documentation": "Package number",
+             "valueSource": "opc",
+             "opcServer": "Ignition OPC UA Server",
+             "opcItemPath": {
+              "bindType": "parameter",
+              "binding": "ns=1;s=[{Device}]IRUS{Offset+106}"
+             }
+            },
+            {
+             "name": "Height",
+             "tagType": "AtomicTag",
+             "dataType": "Int4",
+             "documentation": "1 low, 2 high",
+             "valueSource": "opc",
+             "opcServer": "Ignition OPC UA Server",
+             "opcItemPath": {
+              "bindType": "parameter",
+              "binding": "ns=1;s=[{Device}]IRUS{Offset+107}"
+             }
+            },
+            {
+             "name": "Cycle",
+             "tagType": "AtomicTag",
+             "dataType": "Int4",
+             "documentation": "Cycle time in 0.1 s",
+             "valueSource": "opc",
+             "opcServer": "Ignition OPC UA Server",
+             "opcItemPath": {
+              "bindType": "parameter",
+              "binding": "ns=1;s=[{Device}]IRUS{Offset+108}"
+             }
+            }
+           ]
+          },
+          {
+           "name": "7",
+           "tagType": "Folder",
+           "tags": [
+            {
+             "name": "Seq",
+             "tagType": "AtomicTag",
+             "dataType": "Int4",
+             "documentation": "Delivery number",
+             "valueSource": "opc",
+             "opcServer": "Ignition OPC UA Server",
+             "opcItemPath": {
+              "bindType": "parameter",
+              "binding": "ns=1;s=[{Device}]IRUS{Offset+109}"
+             }
+            },
+            {
+             "name": "Id",
+             "tagType": "AtomicTag",
+             "dataType": "Int4",
+             "documentation": "Package number",
+             "valueSource": "opc",
+             "opcServer": "Ignition OPC UA Server",
+             "opcItemPath": {
+              "bindType": "parameter",
+              "binding": "ns=1;s=[{Device}]IRUS{Offset+110}"
+             }
+            },
+            {
+             "name": "Height",
+             "tagType": "AtomicTag",
+             "dataType": "Int4",
+             "documentation": "1 low, 2 high",
+             "valueSource": "opc",
+             "opcServer": "Ignition OPC UA Server",
+             "opcItemPath": {
+              "bindType": "parameter",
+              "binding": "ns=1;s=[{Device}]IRUS{Offset+111}"
+             }
+            },
+            {
+             "name": "Cycle",
+             "tagType": "AtomicTag",
+             "dataType": "Int4",
+             "documentation": "Cycle time in 0.1 s",
+             "valueSource": "opc",
+             "opcServer": "Ignition OPC UA Server",
+             "opcItemPath": {
+              "bindType": "parameter",
+              "binding": "ns=1;s=[{Device}]IRUS{Offset+112}"
+             }
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "name": "Commands",
+       "tagType": "Folder",
+       "tags": [
+        {
+         "name": "Start",
+         "tagType": "AtomicTag",
+         "dataType": "Boolean",
+         "documentation": "Starts the station. Write true, the PLC sets it back to false.",
+         "valueSource": "opc",
+         "opcServer": "Ignition OPC UA Server",
+         "opcItemPath": {
+          "bindType": "parameter",
+          "binding": "ns=1;s=[{Device}]C{Offset+101}"
+         }
+        },
+        {
+         "name": "Stop",
+         "tagType": "AtomicTag",
+         "dataType": "Boolean",
+         "documentation": "Stops the station. Write true, the PLC sets it back to false.",
+         "valueSource": "opc",
+         "opcServer": "Ignition OPC UA Server",
+         "opcItemPath": {
+          "bindType": "parameter",
+          "binding": "ns=1;s=[{Device}]C{Offset+102}"
+         }
+        },
+        {
+         "name": "Reset",
+         "tagType": "AtomicTag",
+         "dataType": "Boolean",
+         "documentation": "Resets the alarms. Write true, the PLC sets it back to false.",
+         "valueSource": "opc",
+         "opcServer": "Ignition OPC UA Server",
+         "opcItemPath": {
+          "bindType": "parameter",
+          "binding": "ns=1;s=[{Device}]C{Offset+103}"
+         }
+        },
+        {
+         "name": "ClearTracking",
+         "tagType": "AtomicTag",
+         "dataType": "Boolean",
+         "documentation": "Clears the ring buffer, only while stopped. Write true, the PLC sets it back to false.",
+         "valueSource": "opc",
+         "opcServer": "Ignition OPC UA Server",
+         "opcItemPath": {
+          "bindType": "parameter",
+          "binding": "ns=1;s=[{Device}]C{Offset+104}"
+         }
+        }
+       ]
+      },
+      {
+       "name": "Sensors",
+       "tagType": "Folder",
+       "tags": [
+        {
+         "name": "AtEntry",
+         "tagType": "AtomicTag",
+         "dataType": "Boolean",
+         "valueSource": "expr",
+         "expression": "getBit({[.]../PLC/SensorWord}, 0)"
+        },
+        {
+         "name": "LowBox",
+         "tagType": "AtomicTag",
+         "dataType": "Boolean",
+         "valueSource": "expr",
+         "expression": "getBit({[.]../PLC/SensorWord}, 1)"
+        },
+        {
+         "name": "HighBox",
+         "tagType": "AtomicTag",
+         "dataType": "Boolean",
+         "valueSource": "expr",
+         "expression": "getBit({[.]../PLC/SensorWord}, 2)"
+        },
+        {
+         "name": "AtTurntableEntry",
+         "tagType": "AtomicTag",
+         "dataType": "Boolean",
+         "valueSource": "expr",
+         "expression": "getBit({[.]../PLC/SensorWord}, 3)"
+        },
+        {
+         "name": "AtLoadPosition",
+         "tagType": "AtomicTag",
+         "dataType": "Boolean",
+         "valueSource": "expr",
+         "expression": "getBit({[.]../PLC/SensorWord}, 4)"
+        },
+        {
+         "name": "AtUnloadPosition",
+         "tagType": "AtomicTag",
+         "dataType": "Boolean",
+         "valueSource": "expr",
+         "expression": "getBit({[.]../PLC/SensorWord}, 5)"
+        },
+        {
+         "name": "AtFront",
+         "tagType": "AtomicTag",
+         "dataType": "Boolean",
+         "valueSource": "expr",
+         "expression": "getBit({[.]../PLC/SensorWord}, 6)"
+        },
+        {
+         "name": "AtRightEntry",
+         "tagType": "AtomicTag",
+         "dataType": "Boolean",
+         "valueSource": "expr",
+         "expression": "getBit({[.]../PLC/SensorWord}, 7)"
+        },
+        {
+         "name": "AtLeftEntry",
+         "tagType": "AtomicTag",
+         "dataType": "Boolean",
+         "valueSource": "expr",
+         "expression": "getBit({[.]../PLC/SensorWord}, 8)"
+        },
+        {
+         "name": "AtRightExit",
+         "tagType": "AtomicTag",
+         "dataType": "Boolean",
+         "valueSource": "expr",
+         "expression": "getBit({[.]../PLC/SensorWord}, 9)"
+        },
+        {
+         "name": "AtLeftExit",
+         "tagType": "AtomicTag",
+         "dataType": "Boolean",
+         "valueSource": "expr",
+         "expression": "getBit({[.]../PLC/SensorWord}, 10)"
+        },
+        {
+         "name": "StartButton",
+         "tagType": "AtomicTag",
+         "dataType": "Boolean",
+         "valueSource": "expr",
+         "expression": "getBit({[.]../PLC/SensorWord}, 11)"
+        },
+        {
+         "name": "ResetButton",
+         "tagType": "AtomicTag",
+         "dataType": "Boolean",
+         "valueSource": "expr",
+         "expression": "getBit({[.]../PLC/SensorWord}, 12)"
+        },
+        {
+         "name": "StopNotPressed",
+         "tagType": "AtomicTag",
+         "dataType": "Boolean",
+         "valueSource": "expr",
+         "expression": "getBit({[.]../PLC/SensorWord}, 13)"
+        },
+        {
+         "name": "EStopNotPressed",
+         "tagType": "AtomicTag",
+         "dataType": "Boolean",
+         "valueSource": "expr",
+         "expression": "getBit({[.]../PLC/SensorWord}, 14)"
+        },
+        {
+         "name": "Auto",
+         "tagType": "AtomicTag",
+         "dataType": "Boolean",
+         "valueSource": "expr",
+         "expression": "getBit({[.]../PLC/SensorWord}, 15)"
+        }
+       ]
+      },
+      {
+       "name": "Actuators",
+       "tagType": "Folder",
+       "tags": [
+        {
+         "name": "FeederConveyor",
+         "tagType": "AtomicTag",
+         "dataType": "Boolean",
+         "valueSource": "expr",
+         "expression": "getBit({[.]../PLC/ActuatorWord}, 0)"
+        },
+        {
+         "name": "EntryConveyor",
+         "tagType": "AtomicTag",
+         "dataType": "Boolean",
+         "valueSource": "expr",
+         "expression": "getBit({[.]../PLC/ActuatorWord}, 1)"
+        },
+        {
+         "name": "Load",
+         "tagType": "AtomicTag",
+         "dataType": "Boolean",
+         "valueSource": "expr",
+         "expression": "getBit({[.]../PLC/ActuatorWord}, 2)"
+        },
+        {
+         "name": "Unload",
+         "tagType": "AtomicTag",
+         "dataType": "Boolean",
+         "valueSource": "expr",
+         "expression": "getBit({[.]../PLC/ActuatorWord}, 3)"
+        },
+        {
+         "name": "Turn",
+         "tagType": "AtomicTag",
+         "dataType": "Boolean",
+         "valueSource": "expr",
+         "expression": "getBit({[.]../PLC/ActuatorWord}, 4)"
+        },
+        {
+         "name": "LeftConveyor",
+         "tagType": "AtomicTag",
+         "dataType": "Boolean",
+         "valueSource": "expr",
+         "expression": "getBit({[.]../PLC/ActuatorWord}, 5)"
+        },
+        {
+         "name": "RightConveyor",
+         "tagType": "AtomicTag",
+         "dataType": "Boolean",
+         "valueSource": "expr",
+         "expression": "getBit({[.]../PLC/ActuatorWord}, 6)"
+        },
+        {
+         "name": "GreenIndicator",
+         "tagType": "AtomicTag",
+         "dataType": "Boolean",
+         "valueSource": "expr",
+         "expression": "getBit({[.]../PLC/ActuatorWord}, 7)"
+        },
+        {
+         "name": "YellowIndicator",
+         "tagType": "AtomicTag",
+         "dataType": "Boolean",
+         "valueSource": "expr",
+         "expression": "getBit({[.]../PLC/ActuatorWord}, 8)"
+        },
+        {
+         "name": "RedIndicator",
+         "tagType": "AtomicTag",
+         "dataType": "Boolean",
+         "valueSource": "expr",
+         "expression": "getBit({[.]../PLC/ActuatorWord}, 9)"
+        },
+        {
+         "name": "StartLight",
+         "tagType": "AtomicTag",
+         "dataType": "Boolean",
+         "valueSource": "expr",
+         "expression": "getBit({[.]../PLC/ActuatorWord}, 10)"
+        },
+        {
+         "name": "ResetLight",
+         "tagType": "AtomicTag",
+         "dataType": "Boolean",
+         "valueSource": "expr",
+         "expression": "getBit({[.]../PLC/ActuatorWord}, 11)"
+        },
+        {
+         "name": "StopLight",
+         "tagType": "AtomicTag",
+         "dataType": "Boolean",
+         "valueSource": "expr",
+         "expression": "getBit({[.]../PLC/ActuatorWord}, 12)"
+        }
+       ]
+      },
+      {
+       "name": "Status",
+       "tagType": "Folder",
+       "tags": [
+        {
+         "name": "Online",
+         "tagType": "AtomicTag",
+         "dataType": "Boolean",
+         "documentation": "False when the PLC heartbeat has not changed for 5 seconds",
+         "valueSource": "expr",
+         "expression": "if(isGood({[.]../PLC/Heartbeat}) && isGood({[.]../PLC/State}),\n   secondsBetween({[.]../PLC/Heartbeat.Timestamp}, now(1000)) < 5,\n   false)",
+         "historyEnabled": true,
+         "historyProvider": "History",
+         "historicalDeadbandStyle": "Discrete",
+         "sampleMode": "OnChange",
+         "historyMaxAge": 1,
+         "historyMaxAgeUnits": "MIN"
+        },
+        {
+         "name": "StateText",
+         "tagType": "AtomicTag",
+         "dataType": "String",
+         "valueSource": "expr",
+         "expression": "if({[.]Online},\n   case({[.]../PLC/State}, 0, 'Stopped', 1, 'Ready', 2, 'Running', 3, 'Alarm', '?'),\n   'No connection')"
+        },
+        {
+         "name": "AlarmText",
+         "tagType": "AtomicTag",
+         "dataType": "String",
+         "documentation": "The alarm that came first",
+         "valueSource": "expr",
+         "expression": "if(!{[.]Online}, 'No live data from the PLC',\n   if({[.]../PLC/State} = 3, case({[.]../PLC/FirstAlarm}, 1, 'Emergency stop pressed', 2, 'Package did not reach the front of the turntable', 3, 'Turntable did not reach the unload position', 4, 'Package did not leave the turntable', 5, 'Turntable did not return to the load position', 6, 'Ring buffer full, package not tracked', 7, 'Package at the turntable was never measured', 8, 'Measured package did not arrive at the turntable', 9, 'Right lane jammed', 10, 'Left lane jammed', 11, 'Package left a lane that should be empty', 12, 'Factory I/O scene is not running', 'Alarm'), 'No active alarm'))"
+        },
+        {
+         "name": "StepText",
+         "tagType": "AtomicTag",
+         "dataType": "String",
+         "valueSource": "expr",
+         "expression": "case({[.]../PLC/SorterStep}, 0, 'Idle', 10, 'Loading', 20, 'Turning', 25, 'Waiting for lane', 30, 'Discharging', 40, 'Returning', '?')"
+        },
+        {
+         "name": "OnTable",
+         "tagType": "AtomicTag",
+         "dataType": "String",
+         "valueSource": "expr",
+         "expression": "case({[.]../PLC/ActiveHeight}, 1, '#' + {[.]../PLC/ActiveId} + ' low', 2, '#' + {[.]../PLC/ActiveId} + ' high', 'Empty')"
+        },
+        {
+         "name": "SceneRunning",
+         "tagType": "AtomicTag",
+         "dataType": "Boolean",
+         "valueSource": "expr",
+         "expression": "getBit({[.]../PLC/SceneWord}, 0)"
+        },
+        {
+         "name": "Delivered",
+         "tagType": "AtomicTag",
+         "dataType": "Int8",
+         "documentation": "All delivered packages",
+         "valueSource": "expr",
+         "expression": "{[.]../PLC/DeliveredHigh} + {[.]../PLC/DeliveredLow}"
+        },
+        {
+         "name": "InProcess",
+         "tagType": "AtomicTag",
+         "dataType": "Int4",
+         "documentation": "Packages between the light curtain and the lane exits",
+         "valueSource": "expr",
+         "expression": "{[.]../PLC/InTransit} + {[.]../PLC/RightCount} + {[.]../PLC/LeftCount}"
+        },
+        {
+         "name": "BalanceDiff",
+         "tagType": "AtomicTag",
+         "dataType": "Int8",
+         "documentation": "Must be 0: every measured package is somewhere",
+         "valueSource": "expr",
+         "expression": "{[.]../PLC/Measured} - {[.]Delivered} - {[.]../PLC/Discarded} - {[.]InProcess}"
+        }
+       ]
+      },
+      {
+       "name": "KPI",
+       "tagType": "Folder",
+       "tags": [
+        {
+         "name": "Throughput",
+         "tagType": "AtomicTag",
+         "dataType": "Float8",
+         "documentation": "Packages per minute over the last 5 minutes. Written by the gateway timer script.",
+         "valueSource": "memory",
+         "value": 0.0,
+         "historyEnabled": true,
+         "historyProvider": "History",
+         "historicalDeadbandStyle": "Analog",
+         "sampleMode": "OnChange",
+         "historyMaxAge": 1,
+         "historyMaxAgeUnits": "MIN"
+        },
+        {
+         "name": "RunningShare",
+         "tagType": "AtomicTag",
+         "dataType": "Float8",
+         "documentation": "Running time in percent of the last hour. Written by the gateway timer script.",
+         "valueSource": "memory",
+         "value": 0.0,
+         "historyEnabled": true,
+         "historyProvider": "History",
+         "historicalDeadbandStyle": "Analog",
+         "sampleMode": "OnChange",
+         "historyMaxAge": 1,
+         "historyMaxAgeUnits": "MIN"
+        },
+        {
+         "name": "AverageCycle",
+         "tagType": "AtomicTag",
+         "dataType": "Float8",
+         "documentation": "Average cycle time of the last 8 deliveries in s. Written by the gateway timer script.",
+         "valueSource": "memory",
+         "value": 0.0,
+         "historyEnabled": true,
+         "historyProvider": "History",
+         "historicalDeadbandStyle": "Analog",
+         "sampleMode": "OnChange",
+         "historyMaxAge": 1,
+         "historyMaxAgeUnits": "MIN"
+        }
+       ]
+      },
+      {
+       "name": "Alarms",
+       "tagType": "Folder",
+       "tags": [
+        {
+         "name": "EmergencyStop",
+         "tagType": "AtomicTag",
+         "dataType": "Boolean",
+         "documentation": "Emergency stop pressed. Release it, then Reset.",
+         "valueSource": "expr",
+         "expression": "getBit({[.]../PLC/AlarmWord}, 0)",
+         "alarms": [
+          {
+           "name": "EmergencyStop",
+           "mode": "Equality",
+           "setpointA": 1.0,
+           "priority": "Critical",
+           "displayPath": "Emergency stop pressed",
+           "label": "Emergency stop pressed",
+           "notes": "Release it, then Reset",
+           "ackMode": "Manual"
+          }
+         ]
+        },
+        {
+         "name": "LoadTimeout",
+         "tagType": "AtomicTag",
+         "dataType": "Boolean",
+         "documentation": "Package did not reach the front of the turntable. Check the turntable, then Reset.",
+         "valueSource": "expr",
+         "expression": "getBit({[.]../PLC/AlarmWord}, 1)",
+         "alarms": [
+          {
+           "name": "LoadTimeout",
+           "mode": "Equality",
+           "setpointA": 1.0,
+           "priority": "High",
+           "displayPath": "Package did not reach the front of the turntable",
+           "label": "Package did not reach the front of the turntable",
+           "notes": "Check the turntable, then Reset",
+           "ackMode": "Manual"
+          }
+         ]
+        },
+        {
+         "name": "TurnTimeout",
+         "tagType": "AtomicTag",
+         "dataType": "Boolean",
+         "documentation": "Turntable did not reach the unload position. Check for a blocked package, then Reset.",
+         "valueSource": "expr",
+         "expression": "getBit({[.]../PLC/AlarmWord}, 2)",
+         "alarms": [
+          {
+           "name": "TurnTimeout",
+           "mode": "Equality",
+           "setpointA": 1.0,
+           "priority": "High",
+           "displayPath": "Turntable did not reach the unload position",
+           "label": "Turntable did not reach the unload position",
+           "notes": "Check for a blocked package, then Reset",
+           "ackMode": "Manual"
+          }
+         ]
+        },
+        {
+         "name": "UnloadTimeout",
+         "tagType": "AtomicTag",
+         "dataType": "Boolean",
+         "documentation": "Package did not leave the turntable. Check the lane entry, then Reset.",
+         "valueSource": "expr",
+         "expression": "getBit({[.]../PLC/AlarmWord}, 3)",
+         "alarms": [
+          {
+           "name": "UnloadTimeout",
+           "mode": "Equality",
+           "setpointA": 1.0,
+           "priority": "High",
+           "displayPath": "Package did not leave the turntable",
+           "label": "Package did not leave the turntable",
+           "notes": "Check the lane entry, then Reset",
+           "ackMode": "Manual"
+          }
+         ]
+        },
+        {
+         "name": "ReturnTimeout",
+         "tagType": "AtomicTag",
+         "dataType": "Boolean",
+         "documentation": "Turntable did not return to the load position. Check for a blocked package, then Reset.",
+         "valueSource": "expr",
+         "expression": "getBit({[.]../PLC/AlarmWord}, 4)",
+         "alarms": [
+          {
+           "name": "ReturnTimeout",
+           "mode": "Equality",
+           "setpointA": 1.0,
+           "priority": "High",
+           "displayPath": "Turntable did not return to the load position",
+           "label": "Turntable did not return to the load position",
+           "notes": "Check for a blocked package, then Reset",
+           "ackMode": "Manual"
+          }
+         ]
+        },
+        {
+         "name": "BufferFull",
+         "tagType": "AtomicTag",
+         "dataType": "Boolean",
+         "documentation": "Ring buffer full, package not tracked. Empty the line, Clear tracking, Reset.",
+         "valueSource": "expr",
+         "expression": "getBit({[.]../PLC/AlarmWord}, 5)",
+         "alarms": [
+          {
+           "name": "BufferFull",
+           "mode": "Equality",
+           "setpointA": 1.0,
+           "priority": "High",
+           "displayPath": "Ring buffer full, package not tracked",
+           "label": "Ring buffer full, package not tracked",
+           "notes": "Empty the line, Clear tracking, Reset",
+           "ackMode": "Manual"
+          }
+         ]
+        },
+        {
+         "name": "NotMeasured",
+         "tagType": "AtomicTag",
+         "dataType": "Boolean",
+         "documentation": "Package at the turntable was never measured. Empty the line, Clear tracking, Reset.",
+         "valueSource": "expr",
+         "expression": "getBit({[.]../PLC/AlarmWord}, 6)",
+         "alarms": [
+          {
+           "name": "NotMeasured",
+           "mode": "Equality",
+           "setpointA": 1.0,
+           "priority": "High",
+           "displayPath": "Package at the turntable was never measured",
+           "label": "Package at the turntable was never measured",
+           "notes": "Empty the line, Clear tracking, Reset",
+           "ackMode": "Manual"
+          }
+         ]
+        },
+        {
+         "name": "PackageLost",
+         "tagType": "AtomicTag",
+         "dataType": "Boolean",
+         "documentation": "Measured package did not arrive at the turntable. Empty the line, Clear tracking, Reset.",
+         "valueSource": "expr",
+         "expression": "getBit({[.]../PLC/AlarmWord}, 7)",
+         "alarms": [
+          {
+           "name": "PackageLost",
+           "mode": "Equality",
+           "setpointA": 1.0,
+           "priority": "High",
+           "displayPath": "Measured package did not arrive at the turntable",
+           "label": "Measured package did not arrive at the turntable",
+           "notes": "Empty the line, Clear tracking, Reset",
+           "ackMode": "Manual"
+          }
+         ]
+        },
+        {
+         "name": "RightLaneJam",
+         "tagType": "AtomicTag",
+         "dataType": "Boolean",
+         "documentation": "Right lane jammed. Clear the lane, then Reset.",
+         "valueSource": "expr",
+         "expression": "getBit({[.]../PLC/AlarmWord}, 8)",
+         "alarms": [
+          {
+           "name": "RightLaneJam",
+           "mode": "Equality",
+           "setpointA": 1.0,
+           "priority": "High",
+           "displayPath": "Right lane jammed",
+           "label": "Right lane jammed",
+           "notes": "Clear the lane, then Reset",
+           "ackMode": "Manual"
+          }
+         ]
+        },
+        {
+         "name": "LeftLaneJam",
+         "tagType": "AtomicTag",
+         "dataType": "Boolean",
+         "documentation": "Left lane jammed. Clear the lane, then Reset.",
+         "valueSource": "expr",
+         "expression": "getBit({[.]../PLC/AlarmWord}, 9)",
+         "alarms": [
+          {
+           "name": "LeftLaneJam",
+           "mode": "Equality",
+           "setpointA": 1.0,
+           "priority": "High",
+           "displayPath": "Left lane jammed",
+           "label": "Left lane jammed",
+           "notes": "Clear the lane, then Reset",
+           "ackMode": "Manual"
+          }
+         ]
+        },
+        {
+         "name": "UnexpectedPackage",
+         "tagType": "AtomicTag",
+         "dataType": "Boolean",
+         "documentation": "Package left a lane that should be empty. Empty the line, Clear tracking, Reset.",
+         "valueSource": "expr",
+         "expression": "getBit({[.]../PLC/AlarmWord}, 10)",
+         "alarms": [
+          {
+           "name": "UnexpectedPackage",
+           "mode": "Equality",
+           "setpointA": 1.0,
+           "priority": "High",
+           "displayPath": "Package left a lane that should be empty",
+           "label": "Package left a lane that should be empty",
+           "notes": "Empty the line, Clear tracking, Reset",
+           "ackMode": "Manual"
+          }
+         ]
+        },
+        {
+         "name": "SceneStopped",
+         "tagType": "AtomicTag",
+         "dataType": "Boolean",
+         "documentation": "Factory I/O scene is not running. Put the scene in Run, then Reset.",
+         "valueSource": "expr",
+         "expression": "getBit({[.]../PLC/AlarmWord}, 11)",
+         "alarms": [
+          {
+           "name": "SceneStopped",
+           "mode": "Equality",
+           "setpointA": 1.0,
+           "priority": "Medium",
+           "displayPath": "Factory I/O scene is not running",
+           "label": "Factory I/O scene is not running",
+           "notes": "Put the scene in Run, then Reset",
+           "ackMode": "Manual"
+          }
+         ]
+        },
+        {
+         "name": "ConnectionLost",
+         "tagType": "AtomicTag",
+         "dataType": "Boolean",
+         "documentation": "No live data from the PLC",
+         "valueSource": "expr",
+         "expression": "!{[.]../Status/Online}",
+         "alarms": [
+          {
+           "name": "ConnectionLost",
+           "mode": "Equality",
+           "setpointA": 1.0,
+           "priority": "Critical",
+           "displayPath": "PLC connection lost",
+           "label": "PLC connection lost",
+           "notes": "Check that TwinCAT is in Run mode",
+           "ackMode": "Manual",
+           "timeOnDelaySeconds": 5.0
+          }
+         ]
+        },
+        {
+         "name": "BufferHigh",
+         "tagType": "AtomicTag",
+         "dataType": "Boolean",
+         "documentation": "Ring buffer filling up",
+         "valueSource": "expr",
+         "expression": "{[.]../PLC/InTransit} >= {BufferWarning}",
+         "alarms": [
+          {
+           "name": "BufferHigh",
+           "mode": "Equality",
+           "setpointA": 1.0,
+           "priority": "Low",
+           "displayPath": "Ring buffer filling up",
+           "label": "Ring buffer filling up",
+           "notes": "Check why the turntable is slow",
+           "ackMode": "Manual",
+           "timeOnDelaySeconds": 5.0
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Station1",
+   "tagType": "UdtInstance",
+   "typeId": "HeightSortingStation"
+  }
+ ]
+}

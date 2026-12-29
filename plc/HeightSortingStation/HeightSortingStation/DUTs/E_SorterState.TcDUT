@@ -1,0 +1,19 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4024.16">
+  <DUT Name="E_SorterState" Id="{4570cb81-9bac-5c0e-b28b-b773b17973b3}">
+    <Declaration><![CDATA[{attribute 'qualified_only'}
+{attribute 'strict'}
+// Steps of the turntable sequence.
+TYPE E_SorterState :
+(
+    Idle        := 0,
+    Loading     := 10,
+    Turning     := 20,
+    WaitLane    := 25,
+    Discharging := 30,
+    Returning   := 40
+) UINT;
+END_TYPE
+]]></Declaration>
+  </DUT>
+</TcPlcObject>

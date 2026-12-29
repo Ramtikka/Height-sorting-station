@@ -1,0 +1,25 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4024.16">
+  <POU Name="MAIN" Id="{740f4237-e5b8-57a3-92ad-a8992193fa46}" SpecialFunc="None">
+    <Declaration><![CDATA[// Called by PlcTask every 10 ms.
+// Either the unit tests or the station run, never both: see GVL_Param.cRunUnitTests.
+PROGRAM MAIN
+VAR
+    stInputs  : ST_StationInputs;
+    stCommands : ST_ScadaCommands;
+    fbStation : FB_SortingStation;
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[IF GVL_Param.cRunUnitTests THEN
+    PRG_TEST();
+ELSE
+    PRG_MapInputs(stInputs => stInputs, stCommands => stCommands);
+    fbStation(stIn := stInputs, stCmd := stCommands);
+    PRG_MapOutputs(stOutputs := fbStation.stOut);
+    PRG_MapScada();
+    PRG_MapHmi();
+END_IF]]></ST>
+    </Implementation>
+  </POU>
+</TcPlcObject>

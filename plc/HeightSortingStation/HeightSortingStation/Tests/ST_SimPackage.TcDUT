@@ -1,0 +1,14 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4024.16">
+  <DUT Name="ST_SimPackage" Id="{ac5ae297-166d-5220-9ff0-ad53dbbcef84}">
+    <Declaration><![CDATA[// One package in the simulated plant.
+TYPE ST_SimPackage :
+STRUCT
+    nZone : UINT;    // 0 = free slot, 1 = entry conveyors, 2 = turntable, 3 = right lane, 4 = left lane
+    nPos  : DINT;    // Front edge of the package in mm, counted from the start of the zone
+    bHigh : BOOL;
+END_STRUCT
+END_TYPE
+]]></Declaration>
+  </DUT>
+</TcPlcObject>

@@ -1,0 +1,49 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4024.16">
+  <POU Name="PRG_MapInputs" Id="{cce3f376-1992-53e1-a343-6bc0ec506758}" SpecialFunc="None">
+    <Declaration><![CDATA[// Modbus coils -> named signals. The order of the coils is the one already saved in
+// the Modbus TCP/IP Client settings of the scene "Sorting by Height (Advanced)".
+PROGRAM PRG_MapInputs
+VAR_OUTPUT
+    stInputs   : ST_StationInputs;
+    stCommands : ST_ScadaCommands;
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[// Written by Factory I/O
+stInputs.bAtEntry          := GVL.mb_Output_Coils[0];
+stInputs.bLowBox           := GVL.mb_Output_Coils[1];
+stInputs.bHighBox          := GVL.mb_Output_Coils[2];
+stInputs.bAtTurntableEntry := GVL.mb_Output_Coils[3];
+stInputs.bAtLoadPosition   := GVL.mb_Output_Coils[4];
+stInputs.bAtUnloadPosition := GVL.mb_Output_Coils[5];
+stInputs.bAtFront          := GVL.mb_Output_Coils[6];
+stInputs.bAtRightEntry     := GVL.mb_Output_Coils[7];
+stInputs.bAtLeftEntry      := GVL.mb_Output_Coils[8];
+stInputs.bAtRightExit      := GVL.mb_Output_Coils[9];
+stInputs.bAtLeftExit       := GVL.mb_Output_Coils[10];
+stInputs.bStartPB          := GVL.mb_Output_Coils[11];
+stInputs.bResetPB          := GVL.mb_Output_Coils[12];
+stInputs.bStopOk           := GVL.mb_Output_Coils[13];
+stInputs.bEStopOk          := GVL.mb_Output_Coils[14];
+stInputs.bAuto             := GVL.mb_Output_Coils[15];
+stInputs.bSceneRunning     := GVL.mb_Output_Coils[16];
+
+// Written by the SCADA (coils) or the HMI screen. The PLC clears each command after
+// reading it, so a command lasts one cycle and cannot stick if a screen is closed.
+stCommands.bStart         := GVL.mb_Output_Coils[100] OR GVL_Hmi.bStart;
+stCommands.bStop          := GVL.mb_Output_Coils[101] OR GVL_Hmi.bStop;
+stCommands.bReset         := GVL.mb_Output_Coils[102] OR GVL_Hmi.bReset;
+stCommands.bClearTracking := GVL.mb_Output_Coils[103] OR GVL_Hmi.bClearTracking;
+
+GVL.mb_Output_Coils[100] := FALSE;
+GVL.mb_Output_Coils[101] := FALSE;
+GVL.mb_Output_Coils[102] := FALSE;
+GVL.mb_Output_Coils[103] := FALSE;
+GVL_Hmi.bStart := FALSE;
+GVL_Hmi.bStop := FALSE;
+GVL_Hmi.bReset := FALSE;
+GVL_Hmi.bClearTracking := FALSE;]]></ST>
+    </Implementation>
+  </POU>
+</TcPlcObject>

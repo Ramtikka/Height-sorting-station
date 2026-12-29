@@ -1,0 +1,17 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4024.16">
+  <GVL Name="GVL_Param" Id="{b3827bac-1d5c-5038-8e21-5e3bd61f0264}">
+    <Declaration><![CDATA[{attribute 'qualified_only'}
+VAR_GLOBAL CONSTANT
+    // TRUE  = run the TcUnit tests and keep the station switched off
+    // FALSE = normal operation
+    cRunUnitTests    : BOOL := FALSE;
+
+    cBufferSize      : UINT := 16;   // Records per ring buffer
+    cFeedHoldLevel   : UINT := 12;   // Stop feeding new packages at this fill level
+    cDeliveryLogSize : UINT := 8;    // Last deliveries kept for the SCADA
+    cAlarmCount      : UINT := 12;
+END_VAR
+]]></Declaration>
+  </GVL>
+</TcPlcObject>

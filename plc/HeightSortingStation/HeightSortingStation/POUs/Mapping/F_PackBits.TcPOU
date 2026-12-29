@@ -1,0 +1,22 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4024.16">
+  <POU Name="F_PackBits" Id="{6ce50ce6-3e1a-58f9-9be9-336d39b0e742}" SpecialFunc="None">
+    <Declaration><![CDATA[// Packs 16 BOOLs into a WORD. Element 0 becomes bit 0.
+FUNCTION F_PackBits : WORD
+VAR_INPUT
+    aBits : ARRAY[0..15] OF BOOL;
+END_VAR
+VAR
+    i : UINT;
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[F_PackBits := 0;
+FOR i := 0 TO 15 DO
+    IF aBits[i] THEN
+        F_PackBits := F_PackBits OR SHL(WORD#1, i);
+    END_IF
+END_FOR]]></ST>
+    </Implementation>
+  </POU>
+</TcPlcObject>

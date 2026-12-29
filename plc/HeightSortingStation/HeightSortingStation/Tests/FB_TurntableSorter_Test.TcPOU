@@ -1,0 +1,202 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4024.16">
+  <POU Name="FB_TurntableSorter_Test" Id="{268cc22f-231b-5848-9de2-a442c0881d96}" SpecialFunc="None">
+    <Declaration><![CDATA[FUNCTION_BLOCK FB_TurntableSorter_Test EXTENDS TcUnit.FB_TestSuite
+VAR
+    fbTimeoutSorter : FB_TurntableSorter;   // This test needs several PLC cycles
+    nTimeoutCycles  : UINT;
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[High_package_goes_right();
+Low_package_goes_left();
+Does_not_start_without_a_record();
+Stop_holds_the_table_and_continues();
+Waits_until_the_lane_is_free();
+Clear_abandons_the_package();
+Load_timeout_is_reported();]]></ST>
+    </Implementation>
+    <Method Name="LoadAndTurn" Id="{7c792a6e-ca13-598f-a560-05cf54d4b8cf}">
+      <Declaration><![CDATA[// Brings a sorter from Idle to the unload position with a package of the given height.
+METHOD PRIVATE LoadAndTurn
+VAR_INPUT
+    eHeight : E_PackageHeight;
+END_VAR
+VAR_IN_OUT
+    fbSorter : FB_TurntableSorter;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[fbSorter(bEnable := TRUE, bClear := FALSE, bPackageReady := TRUE, eNextHeight := eHeight,
+         bAtTurntableEntry := TRUE, bAtLoadPosition := TRUE, bAtUnloadPosition := FALSE,
+         bAtFront := FALSE, bAtRightEntry := FALSE, bAtLeftEntry := FALSE);
+fbSorter(bPackageReady := FALSE, bAtTurntableEntry := FALSE);
+fbSorter(bAtFront := TRUE);
+fbSorter(bAtLoadPosition := FALSE);
+fbSorter(bAtUnloadPosition := TRUE);]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="High_package_goes_right" Id="{d5427a01-30c7-5d34-8290-9ade2e729cf5}">
+      <Declaration><![CDATA[METHOD PRIVATE High_package_goes_right
+VAR
+    fbSorter : FB_TurntableSorter;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[TEST('High_package_goes_right');
+
+fbSorter(bEnable := TRUE, bPackageReady := TRUE, eNextHeight := E_PackageHeight.High,
+         bAtTurntableEntry := TRUE, bAtLoadPosition := TRUE);
+AssertTrue(Condition := fbSorter.bRollForward AND fbSorter.bReleaseEntry, Message := 'Must load the package');
+AssertFalse(Condition := fbSorter.bTurn, Message := 'Must not turn while loading');
+
+fbSorter(bPackageReady := FALSE, bAtTurntableEntry := FALSE);
+AssertFalse(Condition := fbSorter.bReleaseEntry, Message := 'The next package must wait at the entry');
+
+fbSorter(bAtFront := TRUE);
+AssertTrue(Condition := fbSorter.bTurn, Message := 'Must turn when the package is loaded');
+AssertFalse(Condition := fbSorter.bRollForward, Message := 'Rollers must be off while turning');
+
+fbSorter(bAtLoadPosition := FALSE, bAtUnloadPosition := TRUE);
+fbSorter();
+AssertTrue(Condition := fbSorter.bRollReverse, Message := 'High packages leave in reverse, to the right');
+AssertFalse(Condition := fbSorter.bRollForward, Message := 'Not to the left');
+
+fbSorter(bAtFront := FALSE, bAtRightEntry := TRUE);
+AssertFalse(Condition := fbSorter.bDischarged, Message := 'Not finished before the sensor is clear again');
+fbSorter(bAtRightEntry := FALSE);
+AssertTrue(Condition := fbSorter.bDischarged, Message := 'Package is on its lane');
+AssertTrue(Condition := fbSorter.eDischargedHeight = E_PackageHeight.High, Message := 'It was the high one');
+AssertFalse(Condition := fbSorter.bTurn OR fbSorter.bRollReverse, Message := 'Table must return');
+
+fbSorter(bAtUnloadPosition := FALSE, bAtLoadPosition := TRUE);
+AssertTrue(Condition := fbSorter.eState = E_SorterState.Idle, Message := 'Ready for the next package');
+
+TEST_FINISHED();]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="Low_package_goes_left" Id="{15783799-8b90-540f-b99b-e8b2303089ac}">
+      <Declaration><![CDATA[METHOD PRIVATE Low_package_goes_left
+VAR
+    fbSorter : FB_TurntableSorter;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[TEST('Low_package_goes_left');
+
+LoadAndTurn(eHeight := E_PackageHeight.Low, fbSorter := fbSorter);
+fbSorter();
+AssertTrue(Condition := fbSorter.bRollForward, Message := 'Low packages leave forward, to the left');
+AssertFalse(Condition := fbSorter.bRollReverse, Message := 'Not to the right');
+
+fbSorter(bAtLeftEntry := TRUE);
+fbSorter(bAtLeftEntry := FALSE);
+AssertTrue(Condition := fbSorter.bDischarged, Message := 'Package is on its lane');
+AssertTrue(Condition := fbSorter.eDischargedHeight = E_PackageHeight.Low, Message := 'It was the low one');
+
+TEST_FINISHED();]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="Does_not_start_without_a_record" Id="{98aa3d82-6d3b-56f0-819c-fa67618900e3}">
+      <Declaration><![CDATA[METHOD PRIVATE Does_not_start_without_a_record
+VAR
+    fbSorter : FB_TurntableSorter;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[TEST('Does_not_start_without_a_record');
+
+fbSorter(bEnable := TRUE, bPackageReady := FALSE, bAtTurntableEntry := TRUE, bAtLoadPosition := TRUE);
+AssertTrue(Condition := fbSorter.eState = E_SorterState.Idle, Message := 'Unknown package must not be loaded');
+
+TEST_FINISHED();]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="Stop_holds_the_table_and_continues" Id="{23d9908a-1af4-5ce1-8c22-4032893b7fdd}">
+      <Declaration><![CDATA[METHOD PRIVATE Stop_holds_the_table_and_continues
+VAR
+    fbSorter : FB_TurntableSorter;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[TEST('Stop_holds_the_table_and_continues');
+
+LoadAndTurn(eHeight := E_PackageHeight.High, fbSorter := fbSorter);
+fbSorter(bEnable := FALSE);
+AssertFalse(Condition := fbSorter.bRollReverse OR fbSorter.bRollForward, Message := 'Rollers must be off');
+AssertTrue(Condition := fbSorter.bTurn, Message := 'Table must hold its position');
+
+fbSorter(bEnable := TRUE);
+AssertTrue(Condition := fbSorter.bRollReverse, Message := 'Must continue with the same package');
+AssertTrue(Condition := fbSorter.eActiveHeight = E_PackageHeight.High, Message := 'Height must be kept');
+
+TEST_FINISHED();]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="Waits_until_the_lane_is_free" Id="{6a99d28d-00ff-5999-8b93-ecfcd8f1b9ed}">
+      <Declaration><![CDATA[METHOD PRIVATE Waits_until_the_lane_is_free
+VAR
+    fbSorter : FB_TurntableSorter;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[TEST('Waits_until_the_lane_is_free');
+
+LoadAndTurn(eHeight := E_PackageHeight.High, fbSorter := fbSorter);
+fbSorter(bClear := TRUE, bAtUnloadPosition := FALSE, bAtLoadPosition := TRUE, bAtFront := FALSE);
+fbSorter(bClear := FALSE, bPackageReady := TRUE, eNextHeight := E_PackageHeight.High, bAtTurntableEntry := TRUE);
+fbSorter(bPackageReady := FALSE, bAtTurntableEntry := FALSE, bAtRightEntry := TRUE);
+fbSorter(bAtFront := TRUE);
+fbSorter(bAtLoadPosition := FALSE, bAtUnloadPosition := TRUE);
+fbSorter();
+AssertFalse(Condition := fbSorter.bRollReverse, Message := 'Lane entry is occupied, must wait');
+
+fbSorter(bAtRightEntry := FALSE);
+AssertTrue(Condition := fbSorter.bRollReverse, Message := 'Lane is free, must discharge');
+
+TEST_FINISHED();]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="Clear_abandons_the_package" Id="{13552458-bbe8-5ced-918c-c27898895dd9}">
+      <Declaration><![CDATA[METHOD PRIVATE Clear_abandons_the_package
+VAR
+    fbSorter : FB_TurntableSorter;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[TEST('Clear_abandons_the_package');
+
+LoadAndTurn(eHeight := E_PackageHeight.Low, fbSorter := fbSorter);
+fbSorter(bEnable := FALSE, bClear := TRUE);
+AssertTrue(Condition := fbSorter.eState = E_SorterState.Idle, Message := 'Must be idle');
+AssertTrue(Condition := fbSorter.eActiveHeight = E_PackageHeight.None, Message := 'Table must be empty');
+AssertFalse(Condition := fbSorter.bTurn, Message := 'Table must return');
+
+TEST_FINISHED();]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="Load_timeout_is_reported" Id="{5cc253ff-6a81-5a90-914d-f2873f6d5b3c}">
+      <Declaration><![CDATA[METHOD PRIVATE Load_timeout_is_reported
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[TEST('Load_timeout_is_reported');
+
+// The package never reaches the front of the table
+fbTimeoutSorter.stTimeouts.tLoad := T#100MS;
+fbTimeoutSorter(bEnable := TRUE, bPackageReady := TRUE, eNextHeight := E_PackageHeight.Low,
+                bAtTurntableEntry := TRUE, bAtLoadPosition := TRUE);
+nTimeoutCycles := nTimeoutCycles + 1;
+
+IF nTimeoutCycles = 2 THEN
+    AssertFalse(Condition := fbTimeoutSorter.bLoadTimeout, Message := 'Too early');
+END_IF
+
+IF fbTimeoutSorter.bLoadTimeout OR nTimeoutCycles > 500 THEN
+    AssertTrue(Condition := fbTimeoutSorter.bLoadTimeout, Message := 'Timeout must be reported');
+    AssertFalse(Condition := fbTimeoutSorter.bTurnTimeout, Message := 'It is not a turn timeout');
+    TEST_FINISHED();
+END_IF]]></ST>
+      </Implementation>
+    </Method>
+  </POU>
+</TcPlcObject>

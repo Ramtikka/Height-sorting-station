@@ -1,0 +1,148 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4024.16">
+  <POU Name="FB_TurntableSorter" Id="{25c0ca9e-5bab-5e8f-8871-e56e49db7e97}" SpecialFunc="None">
+    <Declaration><![CDATA[// Turntable sequence: load, turn, discharge to the correct lane, return.
+//
+// The steps follow the sensors at all times. bEnable only switches the rollers.
+// After a stop or an alarm the sequence therefore continues where it was, with
+// the same package.
+//
+// bTurn stays on while stopped. The scene's turntable has a single Turn signal
+// and would swing back, with the package on it, if the signal were dropped.
+FUNCTION_BLOCK FB_TurntableSorter
+VAR_INPUT
+    bEnable           : BOOL;
+    bClear            : BOOL;             // Abandon the current package
+    bPackageReady     : BOOL;             // Package at the entry and its record is known
+    eNextHeight       : E_PackageHeight;  // Height of that package
+    bAtTurntableEntry : BOOL;
+    bAtLoadPosition   : BOOL;
+    bAtUnloadPosition : BOOL;
+    bAtFront          : BOOL;
+    bAtRightEntry     : BOOL;
+    bAtLeftEntry      : BOOL;
+    stTimeouts        : ST_Timeouts;
+END_VAR
+VAR_OUTPUT
+    eState            : E_SorterState;
+    eActiveHeight     : E_PackageHeight;  // Package on the table, None if empty
+    bRollForward      : BOOL;
+    bRollReverse      : BOOL;
+    bTurn             : BOOL;
+    bReleaseEntry     : BOOL;             // Entry conveyor may push the package onto the table
+    bToRight          : BOOL;             // Discharging to the right lane
+    bToLeft           : BOOL;             // Discharging to the left lane
+    bDischarged       : BOOL;             // TRUE for one cycle: package is on its lane
+    eDischargedHeight : E_PackageHeight;  // Valid while bDischarged is TRUE
+    bLoadTimeout      : BOOL;
+    bTurnTimeout      : BOOL;
+    bDischargeTimeout : BOOL;
+    bReturnTimeout    : BOOL;
+END_VAR
+VAR
+    fbEntryCleared : F_TRIG;
+    fbRightCleared : F_TRIG;
+    fbLeftCleared  : F_TRIG;
+    fbStepTimer    : TON;
+    tStepLimit     : TIME;
+    ePreviousState : E_SorterState;
+    bEntryIsClear  : BOOL;
+    bLaneFree      : BOOL;
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[fbEntryCleared(CLK := bAtTurntableEntry);
+fbRightCleared(CLK := bAtRightEntry);
+fbLeftCleared(CLK := bAtLeftEntry);
+bDischarged := FALSE;
+ePreviousState := eState;
+
+IF bClear THEN
+    eState := E_SorterState.Idle;
+    eActiveHeight := E_PackageHeight.None;
+END_IF
+
+CASE eState OF
+
+    E_SorterState.Idle:
+        IF bEnable AND bPackageReady AND bAtLoadPosition AND NOT bAtFront THEN
+            eActiveHeight := eNextHeight;
+            bEntryIsClear := FALSE;
+            eState := E_SorterState.Loading;
+        END_IF
+
+    E_SorterState.Loading:
+        // After the package has left the entry sensor, the next one must wait there
+        IF fbEntryCleared.Q THEN
+            bEntryIsClear := TRUE;
+        END_IF
+
+        IF bAtFront AND bEntryIsClear THEN
+            eState := E_SorterState.Turning;
+        END_IF
+
+    E_SorterState.Turning:
+        IF bAtUnloadPosition THEN
+            eState := E_SorterState.WaitLane;
+        END_IF
+
+    E_SorterState.WaitLane:
+        IF eActiveHeight = E_PackageHeight.High THEN
+            bLaneFree := NOT bAtRightEntry;
+        ELSE
+            bLaneFree := NOT bAtLeftEntry;
+        END_IF
+
+        IF bLaneFree THEN
+            eState := E_SorterState.Discharging;
+        END_IF
+
+    E_SorterState.Discharging:
+        IF (eActiveHeight = E_PackageHeight.High AND fbRightCleared.Q)
+           OR (eActiveHeight = E_PackageHeight.Low AND fbLeftCleared.Q) THEN
+            bDischarged := TRUE;
+            eDischargedHeight := eActiveHeight;
+            eActiveHeight := E_PackageHeight.None;
+            eState := E_SorterState.Returning;
+        END_IF
+
+    E_SorterState.Returning:
+        IF bAtLoadPosition THEN
+            eState := E_SorterState.Idle;
+        END_IF
+
+END_CASE
+
+// Outputs
+bToRight := (eState = E_SorterState.Discharging) AND (eActiveHeight = E_PackageHeight.High);
+bToLeft := (eState = E_SorterState.Discharging) AND (eActiveHeight = E_PackageHeight.Low);
+bRollForward := bEnable AND ((eState = E_SorterState.Loading) OR bToLeft);
+bRollReverse := bEnable AND bToRight;
+bTurn := (eState = E_SorterState.Turning)
+      OR (eState = E_SorterState.WaitLane)
+      OR (eState = E_SorterState.Discharging);
+bReleaseEntry := (eState = E_SorterState.Loading) AND NOT bEntryIsClear;
+
+// One timer watches every step. It restarts on each step change.
+CASE eState OF
+    E_SorterState.Loading:     tStepLimit := stTimeouts.tLoad;
+    E_SorterState.Discharging: tStepLimit := stTimeouts.tDischarge;
+ELSE
+    tStepLimit := stTimeouts.tTurn;
+END_CASE
+
+fbStepTimer(
+    IN := bEnable
+          AND (eState = ePreviousState)
+          AND (eState <> E_SorterState.Idle)
+          AND (eState <> E_SorterState.WaitLane),
+    PT := tStepLimit
+);
+
+bLoadTimeout := fbStepTimer.Q AND (eState = E_SorterState.Loading);
+bTurnTimeout := fbStepTimer.Q AND (eState = E_SorterState.Turning);
+bDischargeTimeout := fbStepTimer.Q AND (eState = E_SorterState.Discharging);
+bReturnTimeout := fbStepTimer.Q AND (eState = E_SorterState.Returning);]]></ST>
+    </Implementation>
+  </POU>
+</TcPlcObject>

@@ -1,0 +1,26 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4024.16">
+  <POU Name="PRG_MapOutputs" Id="{607577bd-e494-5ff5-98b5-df8c40537d4b}" SpecialFunc="None">
+    <Declaration><![CDATA[// Named signals -> Modbus discrete inputs read by Factory I/O.
+PROGRAM PRG_MapOutputs
+VAR_INPUT
+    stOutputs : ST_StationOutputs;
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[GVL.mb_Input_Coils[0]  := stOutputs.bFeederConveyor;
+GVL.mb_Input_Coils[1]  := stOutputs.bEntryConveyor;
+GVL.mb_Input_Coils[2]  := stOutputs.bLoad;
+GVL.mb_Input_Coils[3]  := stOutputs.bUnload;
+GVL.mb_Input_Coils[4]  := stOutputs.bTurn;
+GVL.mb_Input_Coils[5]  := stOutputs.bLeftConveyor;
+GVL.mb_Input_Coils[6]  := stOutputs.bRightConveyor;
+GVL.mb_Input_Coils[7]  := stOutputs.bGreen;
+GVL.mb_Input_Coils[8]  := stOutputs.bYellow;
+GVL.mb_Input_Coils[9]  := stOutputs.bRed;
+GVL.mb_Input_Coils[10] := stOutputs.bStartLight;
+GVL.mb_Input_Coils[11] := stOutputs.bResetLight;
+GVL.mb_Input_Coils[12] := stOutputs.bStopLight;]]></ST>
+    </Implementation>
+  </POU>
+</TcPlcObject>

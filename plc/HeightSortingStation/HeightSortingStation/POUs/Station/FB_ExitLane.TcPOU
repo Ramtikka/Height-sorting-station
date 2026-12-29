@@ -1,0 +1,68 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4024.16">
+  <POU Name="FB_ExitLane" Id="{2ce808bf-d5ef-53a1-b348-a760c0f8f912}" SpecialFunc="None">
+    <Declaration><![CDATA[// One exit conveyor with its own ring buffer. It runs while a package is on it,
+// so that several packages can follow each other and none is left standing.
+FUNCTION_BLOCK FB_ExitLane
+VAR_INPUT
+    bEnable       : BOOL;
+    bPackageComes : BOOL;     // Turntable is discharging to this lane
+    bAtEntry      : BOOL;
+    bAtExit       : BOOL;
+    tJam          : TIME := T#25S;
+END_VAR
+VAR_OUTPUT
+    bRun         : BOOL;
+    bPackageOut  : BOOL;        // TRUE for one cycle when a package leaves
+    stPackageOut : ST_Package;  // Valid while bPackageOut is TRUE
+    bMismatch    : BOOL;        // TRUE for one cycle: a package left without a record
+    bJam         : BOOL;
+    nCount       : UINT;
+END_VAR
+VAR
+    fbBuffer      : FB_PackageRingBuffer;
+    fbExitCleared : F_TRIG;
+    fbJamTimer    : TON;
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[fbExitCleared(CLK := bAtExit);
+bPackageOut := FALSE;
+bMismatch := FALSE;
+
+IF fbExitCleared.Q THEN
+    bPackageOut := fbBuffer.Dequeue(stPackage => stPackageOut);
+    bMismatch := NOT bPackageOut;
+END_IF
+
+nCount := fbBuffer.nCount;
+bRun := bEnable AND (bPackageComes OR bAtEntry OR (nCount > 0));
+
+// Restarts every time a package leaves
+fbJamTimer(
+    IN := bRun AND (nCount > 0) AND NOT fbExitCleared.Q,
+    PT := tJam
+);
+bJam := fbJamTimer.Q;]]></ST>
+    </Implementation>
+    <Method Name="Accept" Id="{af8fc8cb-75ce-5177-9103-485bb97e798c}">
+      <Declaration><![CDATA[// Takes over a record from the turntable. FALSE if the lane buffer is full.
+METHOD PUBLIC Accept : BOOL
+VAR_INPUT
+    stPackage : ST_Package;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[Accept := fbBuffer.Enqueue(stPackage := stPackage);]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="Clear" Id="{51cc9996-c20c-5fdc-87e2-85e0cb970494}">
+      <Declaration><![CDATA[// Removes all records and returns how many there were.
+METHOD PUBLIC Clear : UINT
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[Clear := fbBuffer.Clear();]]></ST>
+      </Implementation>
+    </Method>
+  </POU>
+</TcPlcObject>

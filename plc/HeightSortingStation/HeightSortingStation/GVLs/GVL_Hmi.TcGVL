@@ -1,0 +1,26 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4024.16">
+  <GVL Name="GVL_Hmi" Id="{c22ded93-42c0-5344-adfc-85c94604b6fc}">
+    <Declaration><![CDATA[{attribute 'qualified_only'}
+// Everything the HMI screen needs beyond the values of MAIN.fbStation.
+VAR_GLOBAL
+    // Buttons. The HMI sets them, the PLC clears them after one cycle.
+    bStart         : BOOL;
+    bStop          : BOOL;
+    bReset         : BOOL;
+    bClearTracking : BOOL;
+
+    // Lamps
+    bRunning       : BOOL;
+    bReady         : BOOL;
+    bAlarm         : BOOL;
+
+    // Texts
+    sState         : STRING;
+    sTurntable     : STRING;
+    sAlarm         : STRING;
+    aNextPackages  : ARRAY[0..5] OF STRING;   // Oldest records of the transit buffer
+END_VAR
+]]></Declaration>
+  </GVL>
+</TcPlcObject>

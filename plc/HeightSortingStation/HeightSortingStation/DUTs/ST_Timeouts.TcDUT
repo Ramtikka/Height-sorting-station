@@ -1,0 +1,18 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4024.16">
+  <DUT Name="ST_Timeouts" Id="{30841e89-8031-51c9-869a-0a009f99ba63}">
+    <Declaration><![CDATA[// Monitoring times. The defaults are about twice the time calculated from the
+// Factory I/O data sheet (rollers 0.45 m/s, turntable 0.7 rad/s). Tune on the scene.
+TYPE ST_Timeouts :
+STRUCT
+    tLoad      : TIME := T#15S;
+    tTurn      : TIME := T#6S;
+    tDischarge : TIME := T#15S;
+    tTransit   : TIME := T#25S;   // Light curtain to turntable entry
+    tLane      : TIME := T#25S;   // Lane entry to lane exit
+    tUntracked : TIME := T#1S;
+END_STRUCT
+END_TYPE
+]]></Declaration>
+  </DUT>
+</TcPlcObject>

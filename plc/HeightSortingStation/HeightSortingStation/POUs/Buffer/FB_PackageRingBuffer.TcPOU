@@ -1,0 +1,138 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4024.16">
+  <POU Name="FB_PackageRingBuffer" Id="{eecbeb95-853f-56df-9836-94e82bc19ffc}" SpecialFunc="None">
+    <Declaration><![CDATA[// First-in first-out ring buffer for package records.
+//
+// Two rules make sure no package is lost:
+//   1. A full buffer REJECTS a new record. It never overwrites the oldest one.
+//   2. Reading and removing are separate. Peek() looks at the oldest record,
+//      Dequeue() removes it once the package has really been handed over.
+FUNCTION_BLOCK FB_PackageRingBuffer
+VAR_OUTPUT
+    nCount     : UINT;
+    nHighWater : UINT;           // Highest fill level since start-up
+    bEmpty     : BOOL := TRUE;
+    bFull      : BOOL;
+END_VAR
+VAR
+    aItems : ARRAY[0..GVL_Param.cBufferSize - 1] OF ST_Package;
+    nHead  : UINT;               // Index of the oldest record
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[]]></ST>
+    </Implementation>
+    <Method Name="Enqueue" Id="{5ade5293-13b2-5bd9-a680-557cba077429}">
+      <Declaration><![CDATA[// Adds a record at the tail. Returns FALSE, and changes nothing, if the buffer is full.
+METHOD PUBLIC Enqueue : BOOL
+VAR_INPUT
+    stPackage : ST_Package;
+END_VAR
+VAR
+    nTail : UINT;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[IF nCount >= GVL_Param.cBufferSize THEN
+    Enqueue := FALSE;
+    RETURN;
+END_IF
+
+nTail := (nHead + nCount) MOD GVL_Param.cBufferSize;
+aItems[nTail] := stPackage;
+nCount := nCount + 1;
+
+IF nCount > nHighWater THEN
+    nHighWater := nCount;
+END_IF
+
+UpdateFlags();
+Enqueue := TRUE;]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="Peek" Id="{85456ac5-eb27-5a1c-beac-50416f8bc1f0}">
+      <Declaration><![CDATA[// Returns the oldest record and leaves it in the buffer. FALSE if the buffer is empty.
+METHOD PUBLIC Peek : BOOL
+VAR_OUTPUT
+    stPackage : ST_Package;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[Peek := GetItem(nIndex := 0, stPackage => stPackage);]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="Dequeue" Id="{d094049c-62ae-5b36-a231-8ee4abe31f08}">
+      <Declaration><![CDATA[// Returns the oldest record and removes it. FALSE if the buffer is empty.
+METHOD PUBLIC Dequeue : BOOL
+VAR_OUTPUT
+    stPackage : ST_Package;
+END_VAR
+VAR
+    stBlank : ST_Package;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[IF nCount = 0 THEN
+    Dequeue := FALSE;
+    RETURN;
+END_IF
+
+stPackage := aItems[nHead];
+aItems[nHead] := stBlank;
+nHead := (nHead + 1) MOD GVL_Param.cBufferSize;
+nCount := nCount - 1;
+
+UpdateFlags();
+Dequeue := TRUE;]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="GetItem" Id="{94786362-fb72-5f10-82ae-731131144331}">
+      <Declaration><![CDATA[// Reads any record without removing it. Index 0 is the oldest.
+METHOD PUBLIC GetItem : BOOL
+VAR_INPUT
+    nIndex : UINT;
+END_VAR
+VAR_OUTPUT
+    stPackage : ST_Package;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[IF nIndex >= nCount THEN
+    GetItem := FALSE;
+    RETURN;
+END_IF
+
+stPackage := aItems[(nHead + nIndex) MOD GVL_Param.cBufferSize];
+GetItem := TRUE;]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="Clear" Id="{ade4b54f-3763-5b29-9a00-3c5e1e0a9551}">
+      <Declaration><![CDATA[// Removes all records and returns how many there were.
+METHOD PUBLIC Clear : UINT
+VAR
+    stBlank : ST_Package;
+    i       : UINT;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[Clear := nCount;
+
+FOR i := 0 TO GVL_Param.cBufferSize - 1 DO
+    aItems[i] := stBlank;
+END_FOR
+
+nHead := 0;
+nCount := 0;
+UpdateFlags();]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="UpdateFlags" Id="{e4f85bdc-9b40-58a7-b441-f73f7cd9e774}">
+      <Declaration><![CDATA[METHOD PRIVATE UpdateFlags
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[bEmpty := (nCount = 0);
+bFull := (nCount >= GVL_Param.cBufferSize);]]></ST>
+      </Implementation>
+    </Method>
+  </POU>
+</TcPlcObject>

@@ -1,0 +1,20 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4024.16">
+  <POU Name="PRG_TEST" Id="{63a2b692-3032-55c8-97e5-b4b5368d897e}" SpecialFunc="None">
+    <Declaration><![CDATA[// Runs all TcUnit suites. Results appear in the Error List of TwinCAT XAE.
+PROGRAM PRG_TEST
+VAR
+    fbRingBufferTests   : FB_PackageRingBuffer_Test;
+    fbDeliveryLogTests  : FB_DeliveryLog_Test;
+    fbHeightGateTests   : FB_HeightGate_Test;
+    fbSorterTests       : FB_TurntableSorter_Test;
+    fbExitLaneTests     : FB_ExitLane_Test;
+    fbAlarmHandlerTests : FB_AlarmHandler_Test;
+    fbStationTests      : FB_SortingStation_Test;
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[TcUnit.RUN();]]></ST>
+    </Implementation>
+  </POU>
+</TcPlcObject>

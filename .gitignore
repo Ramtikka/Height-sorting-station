@@ -1,0 +1,25 @@
+# TwinCAT: generated files, licences and personal settings
+_Boot/
+_CompileInfo/
+_Libraries/
+*.tmc
+*.tmcRefac
+*.tpy
+*.tclrs
+*.compileinfo
+*.bak
+*.dbg
+*.~u
+*.project.~u
+*.library
+
+# Visual Studio / TcXaeShell
+.vs/
+*.suo
+*.user
+
+# SCADA
+__pycache__/
+*.pyc
+scada/history.db*
+scada/ignition/build/

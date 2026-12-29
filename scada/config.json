@@ -1,0 +1,8 @@
+{
+  "plc_host": "127.0.0.1",
+  "plc_port": 502,
+  "plc_unit": 1,
+  "address_offset": 32768,
+  "poll_seconds": 0.25,
+  "web_port": 8080
+}

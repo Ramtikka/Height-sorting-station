@@ -1,0 +1,17 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4024.16">
+  <DUT Name="E_StationState" Id="{2ecda578-119b-5279-8d89-820fc7638918}">
+    <Declaration><![CDATA[{attribute 'qualified_only'}
+{attribute 'strict'}
+// Overall station state, shown on the SCADA overview.
+TYPE E_StationState :
+(
+    Stopped := 0,   // Not running and an interlock is open (E-stop, stop button, not in Auto...)
+    Ready   := 1,   // All interlocks closed, waiting for Start
+    Running := 2,
+    Alarm   := 3    // At least one alarm is latched
+) UINT;
+END_TYPE
+]]></Declaration>
+  </DUT>
+</TcPlcObject>

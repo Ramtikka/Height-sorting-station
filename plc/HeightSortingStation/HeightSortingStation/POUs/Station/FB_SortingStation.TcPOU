@@ -1,0 +1,271 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4024.16">
+  <POU Name="FB_SortingStation" Id="{8add8590-f012-5498-afea-504684223776}" SpecialFunc="None">
+    <Declaration><![CDATA[// The complete station. It only knows named signals, not Modbus, so the unit
+// tests can run it against a simulated plant.
+//
+// Path of a package record:
+//   light curtain -> transit buffer -> (package discharged) -> lane buffer
+//                 -> (package leaves the lane) -> delivery log
+FUNCTION_BLOCK FB_SortingStation
+VAR_INPUT
+    stIn       : ST_StationInputs;
+    stCmd      : ST_ScadaCommands;
+    stTimeouts : ST_Timeouts;
+END_VAR
+VAR_OUTPUT
+    stOut          : ST_StationOutputs;
+    eState         : E_StationState;
+    eSorterState   : E_SorterState;
+    eActiveHeight  : E_PackageHeight;   // Package on the turntable
+    nActiveId      : UDINT;             // Its number, 0 if the table is empty
+    nAlarmWord     : WORD;
+    nFirstOut      : UINT;
+
+    // Package balance: nMeasured = nDeliveredHigh + nDeliveredLow + nDiscarded + nInProcess
+    nMeasured      : UDINT;
+    nDeliveredHigh : UDINT;
+    nDeliveredLow  : UDINT;
+    nDiscarded     : UDINT;             // Removed with Clear tracking, or rejected by a full buffer
+    nInProcess     : UDINT;
+
+    nTransitCount  : UINT;
+    nRightCount    : UINT;
+    nLeftCount     : UINT;
+    nHighWater     : UINT;
+    aTransitView   : ARRAY[0..GVL_Param.cBufferSize - 1] OF ST_Package;  // Oldest first
+    aDeliveries    : ARRAY[0..GVL_Param.cDeliveryLogSize - 1] OF ST_Delivery;
+    nDeliveries    : UDINT;
+END_VAR
+VAR
+    fbGate          : FB_HeightGate;
+    fbTransit       : FB_PackageRingBuffer;
+    fbSorter        : FB_TurntableSorter;
+    fbRightLane     : FB_ExitLane;
+    fbLeftLane      : FB_ExitLane;
+    fbAlarms        : FB_AlarmHandler;
+    fbLog           : FB_DeliveryLog;
+
+    fbStart         : R_TRIG;
+    fbReset         : R_TRIG;
+    fbUntracked     : TON;
+    fbTransitTimer  : TON;
+
+    bInterlocksOk   : BOOL;
+    bRun            : BOOL;
+    bClear          : BOOL;
+    bHaveNext       : BOOL;
+    bOverflow       : BOOL;
+    bLaneRejected   : BOOL;
+    bEntryRun       : BOOL;
+    nWaiting        : UINT;             // Records whose package is still on the entry conveyor
+    stNew           : ST_Package;
+    stNext          : ST_Package;
+    stMoved         : ST_Package;
+    stBlank         : ST_Package;
+    i               : UINT;
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[// 1. OPERATOR COMMANDS AND RUN LATCH
+fbStart(CLK := stIn.bStartPB OR stCmd.bStart);
+fbReset(CLK := stIn.bResetPB OR stCmd.bReset);
+
+bInterlocksOk := stIn.bEStopOk AND stIn.bStopOk AND stIn.bAuto AND stIn.bSceneRunning;
+
+IF fbStart.Q AND NOT fbAlarms.bActive THEN
+    bRun := TRUE;
+END_IF
+
+IF NOT stIn.bEStopOk OR NOT stIn.bStopOk OR NOT stIn.bAuto OR stCmd.bStop THEN
+    bRun := FALSE;
+END_IF
+
+bClear := stCmd.bClearTracking AND NOT bRun;
+IF bClear THEN
+    nDiscarded := nDiscarded + fbTransit.Clear() + fbRightLane.Clear() + fbLeftLane.Clear();
+END_IF
+
+
+// 2. MEASURE: one record per package goes into the transit ring buffer
+fbGate(bLowBeam := stIn.bLowBox, bHighBeam := stIn.bHighBox);
+bOverflow := FALSE;
+
+IF fbGate.bMeasured THEN
+    nMeasured := nMeasured + 1;
+    stNew.nId := nMeasured;
+    stNew.eHeight := fbGate.eHeight;
+    stNew.tMeasured := TIME();
+
+    IF NOT fbTransit.Enqueue(stPackage := stNew) THEN
+        bOverflow := TRUE;
+        nDiscarded := nDiscarded + 1;
+    END_IF
+END_IF
+
+
+// 3. SORT: look at the oldest record, but leave it in the buffer for now
+stNext := stBlank;
+bHaveNext := fbTransit.Peek(stPackage => stNext);
+
+fbSorter(
+    bEnable           := bRun,
+    bClear            := bClear,
+    bPackageReady     := bHaveNext AND stIn.bAtTurntableEntry,
+    eNextHeight       := stNext.eHeight,
+    bAtTurntableEntry := stIn.bAtTurntableEntry,
+    bAtLoadPosition   := stIn.bAtLoadPosition,
+    bAtUnloadPosition := stIn.bAtUnloadPosition,
+    bAtFront          := stIn.bAtFront,
+    bAtRightEntry     := stIn.bAtRightEntry,
+    bAtLeftEntry      := stIn.bAtLeftEntry,
+    stTimeouts        := stTimeouts
+);
+
+// The package has reached its lane: only now does its record leave the transit buffer
+bLaneRejected := FALSE;
+IF fbSorter.bDischarged THEN
+    IF fbTransit.Dequeue(stPackage => stMoved) THEN
+        IF fbSorter.eDischargedHeight = E_PackageHeight.High THEN
+            bLaneRejected := NOT fbRightLane.Accept(stPackage := stMoved);
+        ELSE
+            bLaneRejected := NOT fbLeftLane.Accept(stPackage := stMoved);
+        END_IF
+
+        IF bLaneRejected THEN
+            nDiscarded := nDiscarded + 1;
+        END_IF
+    END_IF
+END_IF
+
+
+// 4. EXIT LANES
+fbRightLane(
+    bEnable       := bRun,
+    bPackageComes := fbSorter.bToRight,
+    bAtEntry      := stIn.bAtRightEntry,
+    bAtExit       := stIn.bAtRightExit,
+    tJam          := stTimeouts.tLane
+);
+
+fbLeftLane(
+    bEnable       := bRun,
+    bPackageComes := fbSorter.bToLeft,
+    bAtEntry      := stIn.bAtLeftEntry,
+    bAtExit       := stIn.bAtLeftExit,
+    tJam          := stTimeouts.tLane
+);
+
+IF fbRightLane.bPackageOut THEN
+    nDeliveredHigh := nDeliveredHigh + 1;
+    fbLog.Append(stPackage := fbRightLane.stPackageOut,
+                 nCycleMs := TIME_TO_UDINT(TIME() - fbRightLane.stPackageOut.tMeasured));
+END_IF
+
+IF fbLeftLane.bPackageOut THEN
+    nDeliveredLow := nDeliveredLow + 1;
+    fbLog.Append(stPackage := fbLeftLane.stPackageOut,
+                 nCycleMs := TIME_TO_UDINT(TIME() - fbLeftLane.stPackageOut.tMeasured));
+END_IF
+
+
+// 5. ENTRY CONVEYORS: stop at the turntable until the table takes the package
+bEntryRun := NOT stIn.bAtTurntableEntry OR fbSorter.bReleaseEntry;
+
+
+// 6. TRACKING CHECKS: records and real packages must agree
+nWaiting := fbTransit.nCount;
+IF fbSorter.eActiveHeight <> E_PackageHeight.None AND nWaiting > 0 THEN
+    nWaiting := nWaiting - 1;           // The oldest one is already on the table
+END_IF
+
+// A package waits at the turntable but nothing was measured
+fbUntracked(
+    IN := bRun AND stIn.bAtTurntableEntry AND (nWaiting = 0) AND NOT fbSorter.bReleaseEntry,
+    PT := stTimeouts.tUntracked
+);
+
+// Something was measured but it does not arrive
+fbTransitTimer(
+    IN := bRun AND bEntryRun AND (nWaiting > 0) AND NOT stIn.bAtTurntableEntry,
+    PT := stTimeouts.tTransit
+);
+
+
+// 7. ALARMS
+fbAlarms.aCondition[E_Alarm.EmergencyStop]    := NOT stIn.bEStopOk;
+fbAlarms.aCondition[E_Alarm.LoadTimeout]      := fbSorter.bLoadTimeout;
+fbAlarms.aCondition[E_Alarm.TurnTimeout]      := fbSorter.bTurnTimeout;
+fbAlarms.aCondition[E_Alarm.DischargeTimeout] := fbSorter.bDischargeTimeout;
+fbAlarms.aCondition[E_Alarm.ReturnTimeout]    := fbSorter.bReturnTimeout;
+fbAlarms.aCondition[E_Alarm.BufferOverflow]   := bOverflow OR bLaneRejected;
+fbAlarms.aCondition[E_Alarm.UntrackedPackage] := fbUntracked.Q;
+fbAlarms.aCondition[E_Alarm.PackageLost]      := fbTransitTimer.Q;
+fbAlarms.aCondition[E_Alarm.RightLaneJam]     := fbRightLane.bJam;
+fbAlarms.aCondition[E_Alarm.LeftLaneJam]      := fbLeftLane.bJam;
+fbAlarms.aCondition[E_Alarm.LaneMismatch]     := fbRightLane.bMismatch OR fbLeftLane.bMismatch;
+fbAlarms.aCondition[E_Alarm.SceneNotRunning]  := bRun AND NOT stIn.bSceneRunning;
+fbAlarms(bReset := fbReset.Q);
+
+IF fbAlarms.bActive THEN
+    bRun := FALSE;
+END_IF
+
+
+// 8. STATION STATE
+IF fbAlarms.bActive THEN
+    eState := E_StationState.Alarm;
+ELSIF bRun THEN
+    eState := E_StationState.Running;
+ELSIF bInterlocksOk THEN
+    eState := E_StationState.Ready;
+ELSE
+    eState := E_StationState.Stopped;
+END_IF
+
+
+// 9. OUTPUTS: every motor is off unless the station runs
+stOut.bEntryConveyor := bRun AND bEntryRun;
+stOut.bFeederConveyor := bRun
+                         AND (bEntryRun OR NOT stIn.bAtEntry)
+                         AND (fbTransit.nCount < GVL_Param.cFeedHoldLevel);
+stOut.bLoad := bRun AND fbSorter.bRollForward;
+stOut.bUnload := bRun AND fbSorter.bRollReverse;
+stOut.bTurn := fbSorter.bTurn;          // Held while stopped, see FB_TurntableSorter
+stOut.bRightConveyor := bRun AND fbRightLane.bRun;
+stOut.bLeftConveyor := bRun AND fbLeftLane.bRun;
+
+stOut.bGreen := bRun;
+stOut.bYellow := NOT bRun AND NOT fbAlarms.bActive;
+stOut.bRed := fbAlarms.bActive;
+stOut.bStartLight := (eState = E_StationState.Ready);
+stOut.bStopLight := NOT bRun;
+stOut.bResetLight := fbAlarms.bActive;
+
+
+// 10. VALUES FOR SCADA AND TESTS
+eSorterState := fbSorter.eState;
+eActiveHeight := fbSorter.eActiveHeight;
+nTransitCount := fbTransit.nCount;
+nRightCount := fbRightLane.nCount;
+nLeftCount := fbLeftLane.nCount;
+nHighWater := fbTransit.nHighWater;
+nInProcess := UINT_TO_UDINT(nTransitCount + nRightCount + nLeftCount);
+nAlarmWord := fbAlarms.nAlarmWord;
+nFirstOut := fbAlarms.nFirstOut;
+aDeliveries := fbLog.aEntries;
+nDeliveries := fbLog.nTotal;
+
+FOR i := 0 TO GVL_Param.cBufferSize - 1 DO
+    aTransitView[i] := stBlank;
+    fbTransit.GetItem(nIndex := i, stPackage => aTransitView[i]);
+END_FOR
+
+IF eActiveHeight <> E_PackageHeight.None THEN
+    nActiveId := aTransitView[0].nId;
+ELSE
+    nActiveId := 0;
+END_IF]]></ST>
+    </Implementation>
+  </POU>
+</TcPlcObject>

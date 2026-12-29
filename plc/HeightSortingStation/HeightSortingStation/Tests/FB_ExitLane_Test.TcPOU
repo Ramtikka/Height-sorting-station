@@ -1,0 +1,92 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4024.16">
+  <POU Name="FB_ExitLane_Test" Id="{f11749a5-83aa-5d95-9fed-f4959a832730}" SpecialFunc="None">
+    <Declaration><![CDATA[FUNCTION_BLOCK FB_ExitLane_Test EXTENDS TcUnit.FB_TestSuite
+VAR
+    fbJamLane  : FB_ExitLane;    // This test needs several PLC cycles
+    nJamCycles : UINT;
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[Lane_runs_until_the_last_package_is_out();
+Package_without_record_is_a_mismatch();
+Jam_is_reported();]]></ST>
+    </Implementation>
+    <Method Name="Lane_runs_until_the_last_package_is_out" Id="{e6837a39-21dc-5f70-8ecf-5cf942d7ed3d}">
+      <Declaration><![CDATA[METHOD PRIVATE Lane_runs_until_the_last_package_is_out
+VAR
+    fbLane  : FB_ExitLane;
+    stFirst : ST_Package;
+    stSecond : ST_Package;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[TEST('Lane_runs_until_the_last_package_is_out');
+
+stFirst.nId := 11;
+stSecond.nId := 12;
+
+fbLane(bEnable := TRUE, bPackageComes := FALSE, bAtEntry := FALSE, bAtExit := FALSE);
+AssertFalse(Condition := fbLane.bRun, Message := 'An empty lane must stand still');
+
+fbLane(bPackageComes := TRUE);
+AssertTrue(Condition := fbLane.bRun, Message := 'Must run while a package is coming');
+
+fbLane.Accept(stPackage := stFirst);
+fbLane.Accept(stPackage := stSecond);
+fbLane(bPackageComes := FALSE);
+fbLane(bAtExit := TRUE);
+fbLane(bAtExit := FALSE);
+AssertTrue(Condition := fbLane.bPackageOut, Message := 'First package is out');
+AssertEquals_UDINT(Expected := 11, Actual := fbLane.stPackageOut.nId, Message := 'Must be the first one');
+AssertTrue(Condition := fbLane.bRun, Message := 'Must run on for the second package');
+
+fbLane(bAtExit := TRUE);
+fbLane(bAtExit := FALSE);
+AssertEquals_UDINT(Expected := 12, Actual := fbLane.stPackageOut.nId, Message := 'Must be the second one');
+AssertFalse(Condition := fbLane.bRun, Message := 'Lane is empty, must stop');
+
+TEST_FINISHED();]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="Package_without_record_is_a_mismatch" Id="{5ad93aef-529e-501b-9585-c3cb8ad85808}">
+      <Declaration><![CDATA[METHOD PRIVATE Package_without_record_is_a_mismatch
+VAR
+    fbLane : FB_ExitLane;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[TEST('Package_without_record_is_a_mismatch');
+
+fbLane(bEnable := TRUE, bAtExit := TRUE);
+fbLane(bAtExit := FALSE);
+AssertTrue(Condition := fbLane.bMismatch, Message := 'Nobody announced this package');
+AssertFalse(Condition := fbLane.bPackageOut, Message := 'It must not be counted');
+
+TEST_FINISHED();]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="Jam_is_reported" Id="{b16903e9-fa44-54a7-8986-c5dbccae5017}">
+      <Declaration><![CDATA[METHOD PRIVATE Jam_is_reported
+VAR
+    stPackage : ST_Package;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[TEST('Jam_is_reported');
+
+IF nJamCycles = 0 THEN
+    fbJamLane.Accept(stPackage := stPackage);
+END_IF
+
+fbJamLane(bEnable := TRUE, tJam := T#100MS);
+nJamCycles := nJamCycles + 1;
+
+IF fbJamLane.bJam OR nJamCycles > 500 THEN
+    AssertTrue(Condition := fbJamLane.bJam, Message := 'The package never left, must report a jam');
+    TEST_FINISHED();
+END_IF]]></ST>
+      </Implementation>
+    </Method>
+  </POU>
+</TcPlcObject>

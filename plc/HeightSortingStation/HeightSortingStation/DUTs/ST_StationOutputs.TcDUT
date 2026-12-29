@@ -1,0 +1,24 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4024.16">
+  <DUT Name="ST_StationOutputs" Id="{902f8953-d33d-5a4f-9266-b6da6407ad9c}">
+    <Declaration><![CDATA[// All signals to the Factory I/O scene, named after the scene's tags.
+TYPE ST_StationOutputs :
+STRUCT
+    bFeederConveyor : BOOL;
+    bEntryConveyor  : BOOL;
+    bLoad           : BOOL;   // Turntable rollers forward
+    bUnload         : BOOL;   // Turntable rollers reverse
+    bTurn           : BOOL;   // TRUE = go to / stay at the unload position
+    bLeftConveyor   : BOOL;
+    bRightConveyor  : BOOL;
+    bGreen          : BOOL;
+    bYellow         : BOOL;
+    bRed            : BOOL;
+    bStartLight     : BOOL;
+    bResetLight     : BOOL;
+    bStopLight      : BOOL;
+END_STRUCT
+END_TYPE
+]]></Declaration>
+  </DUT>
+</TcPlcObject>
